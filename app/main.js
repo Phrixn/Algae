@@ -32,9 +32,6 @@ const state = {
   helperOk: false, bandTop: 0, wallpapers: [], recording: false, micSince: null, dockPeek: false, onBattery: false, appOrder: [], version: pkg.version, update: null, updateStatus: '',
 };
 
-const BUILTIN_WALLPAPERS = [
-  { id: 'embers', name: 'Ember petals' }, { id: 'horizon', name: 'Event horizon' }, { id: 'tide', name: 'Still tide' },
-];
 const DOCK_HEIGHT = 64;
 const GLASS = ['glass', 'acrylic', 'candy'];
 // colour laid over the frost behind other apps, as AABBGGRR
@@ -247,7 +244,7 @@ function watchHelper() {
 function wallpaperList() {
   const user = load('wallpapers.json', []).filter((w) => fs.existsSync(w.path))
     .map((w) => ({ id: w.path, name: path.basename(w.path), url: 'wall://file/' + encodeURIComponent(w.path), video: /\.(mp4|webm|mkv|mov)$/i.test(w.path) }));
-  set('wallpapers', [...BUILTIN_WALLPAPERS, ...user]);
+  set('wallpapers', user);
 }
 function applyWallpaper(rebuild) {
   const id = state.settings.wallpaper;
@@ -516,6 +513,8 @@ else {
     if (saved.glassBlur === false && saved.glassStyle === undefined) saved.glassStyle = 'off';
     state.settings = { ...DEFAULTS, ...saved, tabs: { ...DEFAULTS.tabs, ...saved.tabs }, keys: { ...DEFAULTS.keys, ...saved.keys } };
     state.settings.autostart ??= true;
+    // the built-in scenes are gone: anyone still set to one goes back to their normal wallpaper
+    if (['embers', 'horizon', 'tide'].includes(state.settings.wallpaper)) state.settings.wallpaper = 'none';
     state.shelf = load('shelf.json', []).filter((s) => fs.existsSync(s.path));
     state.clips = load('pins.json', []);
     state.reminders = load('reminders.json', []);

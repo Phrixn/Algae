@@ -34,8 +34,11 @@ function draw() {
     toggle('noteToasts', 'Show new notifications in the island'),
     toggle('hideLandscape', 'Hide in landscape on phones', 'Keeps it out of games and videos.'),
     h('h2', {}, 'Live wallpaper'),
-    chips('wallpaper', [['embers', 'Embers'], ['horizon', 'Horizon'], ['tide', 'Tide'], ['file', 'My video or picture']]),
-    h('div', { class: 'chips' }, h('button', { onclick: () => act('pickWallpaper') }, 'Choose video or picture'), h('button', { class: 'on', onclick: () => act('setWallpaper') }, 'Set as live wallpaper')),
+    opt(S.wall ? `Your ${S.wall}` : 'Nothing chosen yet', 'A video or picture from your gallery or files.', h('button', { class: S.wall ? '' : 'on', onclick: () => act('pickWallpaper') }, S.wall ? 'Change' : 'Choose')),
+    S.wall && h('div', { class: 'chips' }, h('button', { class: 'on', onclick: () => act('setWallpaper') }, 'Set as live wallpaper')),
+    h('h2', {}, 'Screen recording'),
+    opt('Record with microphone', 'Start and stop from the island’s quick controls. Videos are saved in Movies/Ontos.',
+      h('input', { type: 'checkbox', checked: Boolean(S.settings.recordMic), 'aria-label': 'Record with microphone', onchange: (e) => { update({ recordMic: e.target.checked }); if (e.target.checked) act('grant', 'mic'); } })),
     h('h2', {}, 'Updates'),
     opt(S.update ? `Ontos ${S.update.version} is available` : `Ontos ${S.version}`, S.updateStatus || (S.update ? `You have ${S.version}.` : 'New versions come from GitHub.'),
       h('button', { class: S.update ? 'on' : '', onclick: () => act(S.update ? 'installUpdate' : 'checkUpdate') }, S.update ? 'Update now' : 'Check')),
@@ -43,4 +46,4 @@ function draw() {
   );
   window.scrollTo(0, y);
 }
-connect((keys) => { if (['settings', 'perms', 'update', 'updateStatus', 'version'].some((k) => keys.includes(k))) draw(); });
+connect((keys) => { if (['settings', 'perms', 'update', 'updateStatus', 'version', 'wall'].some((k) => keys.includes(k))) draw(); });

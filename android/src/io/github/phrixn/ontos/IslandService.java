@@ -5,7 +5,8 @@ import android.app.KeyguardManager;
 import android.content.*;
 import android.content.res.Configuration;
 import android.database.ContentObserver;
-import android.graphics.PixelFormat;
+import android.graphics.*;
+import android.hardware.HardwareBuffer;
 import android.media.AudioManager;
 import android.os.*;
 import android.provider.Settings;
@@ -18,7 +19,9 @@ public class IslandService extends AccessibilityService {
   static IslandService live;
   private WindowManager windows;
   private Panel page;
-  private WindowManager.LayoutParams at;
+  private WindowManager.LayoutParams at, tapAt;
+  private View tap; // the only part that takes touches while the island is closed
+  private boolean shown;
   private boolean open;
   private int lastVolume = -1;
 
@@ -54,49 +57,96 @@ public class IslandService extends AccessibilityService {
     getContentResolver().registerContentObserver(Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS), false, brightness);
     lastVolume = Core.volume();
 
-    at = new WindowManager.LayoutParams(dp(170), dp(36), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-        | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
-      PixelFormat.TRANSLUCENT);
-    at.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-    if (Build.VERSION.SDK_INT >= 28) at.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+    // The page's window keeps one size, so the island can grow and shrink inside it without jumping.
+    // While closed it lets every touch through, and a small invisible view over the pill passes taps on to it.
+    at = window(dp(360), dp(340), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+      | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
+    tapAt = window(dp(170), dp(34), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
     page = new Panel(this, "island.html", this::own);
     page.setOnTouchListener((v, e) -> {
       if (e.getAction() == MotionEvent.ACTION_OUTSIDE && open) page.send("close", new JSONObject());
       return false;
     });
+    tap = new View(this);
+    tap.setOnTouchListener((v, e) -> {
+      MotionEvent copy = MotionEvent.obtain(e);
+      copy.offsetLocation((page.getWidth() - tap.getWidth()) / 2f, 0);
+      page.dispatchTouchEvent(copy);
+      copy.recycle();
+      return true;
+    });
     windows.addView(page, at);
+    windows.addView(tap, tapAt);
     refresh();
     Core.system();
     Core.main.postDelayed(updates, 15000);
   }
+  private WindowManager.LayoutParams window(int w, int h, int flags) {
+    WindowManager.LayoutParams p = new WindowManager.LayoutParams(w, h, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+      flags | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
+    p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+    if (Build.VERSION.SDK_INT >= 28) p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+    return p;
+  }
 
   private boolean own(String name, JSONArray args) {
+    if ("frost".equals(name)) { frost(args.optInt(0), args.optInt(1)); return true; }
     if (!"size".equals(name)) return false;
-    at.width = dp(args.optInt(0));
-    at.height = dp(args.optInt(1));
-    boolean now = args.optBoolean(2);
-    if (now != open) {
-      open = now;
-      if (open) at.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE; // lets the keyboard and clipboard work
-      else at.flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
-    }
-    blur();
+    tapAt.width = dp(args.optInt(0));
+    tapAt.height = dp(args.optInt(1));
+    open = args.optBoolean(2);
+    at.width = dp(args.optInt(3));
+    at.height = dp(args.optInt(4));
+    int closed = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+    if (open) at.flags &= ~closed; // touches, the keyboard and the clipboard work while open
+    else at.flags |= closed;
+    tap.setVisibility(shown && !open ? View.VISIBLE : View.GONE);
     apply();
     return true;
   }
-  // glass themes: Android 12 and later can blur what is behind, on devices that allow it
-  private void blur() {
-    if (Build.VERSION.SDK_INT < 31) return;
-    String theme = Core.settings().optString("theme");
-    boolean glass = "glass".equals(theme) || "acrylic".equals(theme) || "candy".equals(theme);
-    boolean can = windows.isCrossWindowBlurEnabled();
-    if (glass && open && can) { at.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND; at.setBlurBehindRadius(dp(22)); }
-    else { at.flags &= ~WindowManager.LayoutParams.FLAG_BLUR_BEHIND; at.setBlurBehindRadius(0); }
-    Core.set("blur", glass && open && can); // the page is more solid when nothing blurs behind it
+
+  // Glass themes: a picture of what is behind the panel, which the page blurs. It stays in memory and is never saved.
+  private void frost(int w, int h) {
+    if (Build.VERSION.SDK_INT < 30) { page.send("frost", ""); return; }
+    page.setAlpha(0); // keep the pill itself out of the picture
+    Core.main.postDelayed(() -> {
+      try {
+        takeScreenshot(Display.DEFAULT_DISPLAY, getMainExecutor(), new TakeScreenshotCallback() {
+          @Override public void onSuccess(ScreenshotResult result) {
+            String url = "";
+            try (HardwareBuffer buffer = result.getHardwareBuffer()) {
+              Bitmap all = Bitmap.wrapHardwareBuffer(buffer, result.getColorSpace()).copy(Bitmap.Config.ARGB_8888, false);
+              url = behind(all, dp(w), dp(h));
+            } catch (RuntimeException ignored) { }
+            frosted(url);
+          }
+          @Override public void onFailure(int error) { frosted(""); }
+        });
+      } catch (RuntimeException e) { frosted(""); } // not allowed until the island is switched off and on once
+    }, 80);
   }
-  private void apply() { if (page != null && page.isAttachedToWindow()) windows.updateViewLayout(page, at); }
+  private void frosted(String url) {
+    if (page == null) return;
+    page.setAlpha(1);
+    page.send("frost", url);
+  }
+  // the panel's part of the screen with a margin for the blur, at half size
+  private String behind(Bitmap all, int w, int h) {
+    int edge = dp(24), left = (all.getWidth() - w) / 2 - edge, top = at.y - edge, width = w + 2 * edge, height = h + 2 * edge;
+    Bitmap part = Bitmap.createBitmap(width / 2, height / 2, Bitmap.Config.ARGB_8888);
+    Canvas canvas = new Canvas(part);
+    Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    paint.setShader(new BitmapShader(all, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+    canvas.scale(0.5f, 0.5f);
+    canvas.translate(-left, -top);
+    canvas.drawRect(left, top, left + width, top + height, paint);
+    return Core.dataUrl(part, Bitmap.CompressFormat.JPEG);
+  }
+  private void apply() {
+    if (page != null && page.isAttachedToWindow()) windows.updateViewLayout(page, at);
+    if (tap != null && tap.isAttachedToWindow()) windows.updateViewLayout(tap, tapAt);
+  }
 
   /** Position and visibility. Hidden on the lock screen so nothing private shows there. */
   void refresh() {
@@ -106,10 +156,11 @@ public class IslandService extends AccessibilityService {
     boolean wide = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
       && getResources().getConfiguration().smallestScreenWidthDp < 600; // tablets keep it in landscape
     boolean show = s.optBoolean("island") && !locked && !(wide && s.optBoolean("hideLandscape"));
+    shown = show;
     page.setVisibility(show ? View.VISIBLE : View.GONE);
-    at.y = dp(s.optInt("top"));
+    tap.setVisibility(show && !open ? View.VISIBLE : View.GONE);
+    at.y = tapAt.y = dp(s.optInt("top"));
     if (!show && open) page.send("close", new JSONObject());
-    blur();
     apply();
   }
   @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); refresh(); }
@@ -154,6 +205,7 @@ public class IslandService extends AccessibilityService {
     Core.main.removeCallbacks(updates);
     try { unregisterReceiver(receiver); } catch (IllegalArgumentException ignored) { }
     getContentResolver().unregisterContentObserver(brightness);
+    if (tap != null) { windows.removeView(tap); tap = null; }
     if (page != null) { windows.removeView(page); page.destroy(); page = null; }
     return false;
   }

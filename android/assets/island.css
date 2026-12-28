@@ -20,8 +20,14 @@
 #view>.list{flex:1}
 .cover{width:96px;height:96px;border-radius:16px;object-fit:cover;background:var(--bg2)}
 .cover.ic{padding:28px}
-.controls{justify-content:center;gap:14px}
-.controls button{width:52px;height:40px}
+.controls{justify-content:center;gap:18px;align-items:center}
+.controls button{width:46px;height:46px;border-radius:50%}
+.controls button.on{width:58px;height:58px}
+.controls button.on svg{width:22px;height:22px}
+.wave{position:relative;height:24px}
+.wave canvas{width:100%;height:100%;display:block}
+.wave input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0}
+.rec{width:10px;height:10px;border-radius:50%;background:#ff3b4e}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tiles button{flex-direction:column;padding:10px 4px}
 .apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:6px;overflow:auto;align-content:start}
@@ -31,7 +37,15 @@
 input[type=range]{width:100%}
 .item small{color:var(--dim)}
 .clock{font-size:34px;font-variant-numeric:tabular-nums;text-align:center}
-/* without a real blur behind it, glass has to be more solid to stay readable */
-html:not(.blurred)[data-theme=glass] .surface{background:#10141cd9}
-html:not(.blurred)[data-theme=acrylic] .surface{background:#161a22ee}
-html:not(.blurred)[data-theme=candy] .surface{background:#7a3560e6}
+/* glass: the picture behind, blurred and bent like the desktop version */
+.backdrop img{position:absolute;left:50%;top:-24px;transform:translateX(-50%);max-width:none}
+[data-theme=glass] .backdrop img,[data-theme=candy] .backdrop img{filter:url(#liquid) blur(7px) saturate(1.7)}
+[data-theme=acrylic] .backdrop img{filter:blur(28px) saturate(1.4)}
+.backdrop::after{content:'';position:absolute;inset:0}
+[data-theme=glass] #island.frosted .backdrop::after{background:#0b0f1855}
+[data-theme=candy] #island.frosted .backdrop::after{background:#2a0f2a40}
+[data-theme=acrylic] #island.frosted .backdrop::after{background:#161a2299}
+/* with no picture behind (the small pill, or an older phone) glass is tinted so it stays readable */
+html[data-theme=glass] #island:not(.frosted){background:#10141cb3}
+html[data-theme=acrylic] #island:not(.frosted){background:#161a22e6}
+html[data-theme=candy] #island:not(.frosted){background:#3d2745b3}

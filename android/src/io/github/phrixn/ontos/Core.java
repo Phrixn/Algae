@@ -28,10 +28,10 @@ final class Core {
     JSONObject settings = new JSONObject();
     try {
       settings.put("theme", "black").put("corners", 100).put("textScale", 100).put("motion", "fluid").put("island", true)
-        .put("top", 4).put("hideLandscape", true).put("volumeInIsland", true).put("noteToasts", true).put("checkUpdates", true).put("wallpaper", "embers");
+        .put("top", 4).put("hideLandscape", true).put("volumeInIsland", true).put("noteToasts", true).put("checkUpdates", true).put("recordMic", false);
       JSONObject saved = new JSONObject(prefs().getString("settings", "{}"));
       for (Iterator<String> keys = saved.keys(); keys.hasNext(); ) { String k = keys.next(); settings.put(k, saved.get(k)); }
-      state.put("settings", settings).put("notifications", new JSONArray()).put("version", version()).put("updateStatus", "");
+      state.put("settings", settings).put("notifications", new JSONArray()).put("version", version()).put("updateStatus", "").put("recording", 0).put("wall", wall());
     } catch (JSONException e) { throw new IllegalStateException(e); }
     try {
       CameraManager cameras = (CameraManager) app.getSystemService(Context.CAMERA_SERVICE);
@@ -40,6 +40,10 @@ final class Core {
       }, main);
     } catch (RuntimeException ignored) { }
     return app;
+  }
+  /** What kind of wallpaper file has been chosen, or "" for none. */
+  static String wall() {
+    return prefs().getString("file", "").isEmpty() ? "" : prefs().getBoolean("video", false) ? "video" : "picture";
   }
   static SharedPreferences prefs() { return app.getSharedPreferences("ontos", Context.MODE_PRIVATE); }
   static String version() {
@@ -152,6 +156,10 @@ final class Core {
         break;
       }
       case "global": if (IslandService.live != null) IslandService.live.global(args.optString(0)); break;
+      case "record":
+        if (RecordService.live != null) RecordService.live.finish();
+        else open(new Intent(app, RecordActivity.class));
+        break;
       case "apps": listApps(); break;
       case "launch": {
         Intent i = app.getPackageManager().getLaunchIntentForPackage(args.optString(0));

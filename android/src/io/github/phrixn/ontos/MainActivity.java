@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
   }
   private void permissions() {
     try {
+      Core.set("wall", Core.wall());
       Core.set("perms", new JSONObject()
         .put("island", listed("enabled_accessibility_services"))
         .put("notes", listed("enabled_notification_listeners"))
@@ -59,6 +60,9 @@ public class MainActivity extends Activity {
         else if ("brightness".equals(what)) Core.open(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, me));
         else if ("install".equals(what)) Core.open(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, me));
         else if ("notify".equals(what) && Build.VERSION.SDK_INT >= 33) requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 1);
+        else if ("mic".equals(what)) {
+          if (checkSelfPermission("android.permission.RECORD_AUDIO") != 0) requestPermissions(new String[] {"android.permission.RECORD_AUDIO"}, 3);
+        }
         else if ("restricted".equals(what)) Core.open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me));
         return true;
       }
@@ -82,8 +86,8 @@ public class MainActivity extends Activity {
     Uri uri = data.getData();
     getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
     String type = getContentResolver().getType(uri);
-    Core.prefs().edit().putString("file", uri.toString()).putBoolean("video", type != null && type.startsWith("video/")).apply();
-    try { Core.act("update", new JSONArray().put(new JSONObject().put("wallpaper", "file").put("picked", System.currentTimeMillis()))); }
-    catch (JSONException ignored) { }
+    Core.prefs().edit().putString("file", uri.toString()).putBoolean("video", type != null && type.startsWith("video/"))
+      .putLong("picked", System.currentTimeMillis()).apply();
+    Core.set("wall", Core.wall());
   }
 }

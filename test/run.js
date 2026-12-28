@@ -4,6 +4,10 @@ const { app, BrowserWindow } = require('electron');
 const out = '/tmp/shots'; fs.mkdirSync(out, { recursive: true });
 app.setPath('userData', fs.mkdtempSync('/tmp/ontos-ud-'));
 const sent = [];
+// a wallpaper of the person's own, so the wallpaper window has something to show
+const wallFile = path.join(app.getPath('userData'), 'wall.png');
+fs.copyFileSync(path.join(__dirname, '..', 'app', 'icon.png'), wallFile);
+fs.writeFileSync(path.join(app.getPath('userData'), 'wallpapers.json'), JSON.stringify([{ path: wallFile }]));
 const art = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#b0203a"/><circle cx="32" cy="32" r="14" fill="#ffb0c0"/></svg>').toString('base64');
 let emit, emitMedia;
 const realLoad = Module._load;
@@ -72,7 +76,7 @@ app.whenReady().then(async () => {
   errors.push('info: shelf ' + JSON.stringify(await js('island', 'S.shelf.map((f) => f.path)')));
   errors.push('info: bad token ' + (await fetch(url.replace(/\/\/[^:]+:/, '//127.0.0.1:').replace(/[0-9a-f]{32}/, 'nope'))).status);
   await js('island', `act('phone', false); act('update', { theme: 'sakura' }); select('music')`); await wait(900); await shot('island', '03-sakura');
-  await js('island', `act('update', { theme: 'glass', dock: true, gameStrip: true, wallpaper: 'embers' }); setOpen(false)`); await wait(3000);
+  await js('island', `act('update', { theme: 'glass', dock: true, gameStrip: true, wallpaper: ${JSON.stringify(wallFile)} }); setOpen(false)`); await wait(3000);
   emit('windows', [{ hwnd: '1', title: 'Browser', exe: 'C:\\x\\chrome.exe', icon: art, active: true }, { hwnd: '2', title: 'Files', exe: 'C:\\x\\explorer.exe', icon: art, active: false }]);
   await wait(800);
   const cursor = { x: 5, y: 5 }; require('electron').screen.getCursorScreenPoint = () => ({ ...cursor });
@@ -108,7 +112,7 @@ app.whenReady().then(async () => {
   await shot('settings', '10-glassapps');
   await js('island', `act('update', { theme: 'candy', glassStyle: 'off' })`); await wait(600);
   errors.push('info: frost off ' + JSON.stringify(sent.filter((m) => m.cmd === 'glassapps').at(-1)));
-  await js('island', `act('update', { glassStyle: 'frost', wallpaper: 'embers' })`); await wait(3500);
+  await js('island', `act('update', { glassStyle: 'frost', wallpaper: ${JSON.stringify(wallFile)} })`); await wait(3500);
   errors.push('info: frost frames ' + sent.filter((m) => m.cmd === 'frostimage').length + ' size ' + (sent.filter((m) => m.cmd === 'frostimage').at(-1)?.data.length || 0));
   errors.push('info: battery button ' + await js('dock', `document.querySelector('#items button[aria-label^="Battery"]')?.getAttribute('aria-label') || 'missing'`));
   errors.push('info: frost on ' + JSON.stringify(sent.filter((m) => m.cmd === 'glassapps').at(-1)));
@@ -131,8 +135,7 @@ app.whenReady().then(async () => {
   errors.push('info: during peek dock visible=' + win('dock').isVisible() + ' ' + JSON.stringify(sent.filter((m) => m.to === 'band').at(-1)));
   await wait(6000);
   errors.push('info: after peek dock visible=' + win('dock').isVisible() + ' ' + JSON.stringify(sent.filter((m) => m.to === 'band').at(-1)));
-  await shot('dock', '04-dock'); await shot('wallpaper', '05-embers');
-  for (const id of ['horizon', 'tide']) { await js('island', `act('update', { wallpaper: '${id}' })`); await wait(1500); await shot('wallpaper', '05-' + id); }
+  await shot('dock', '04-dock'); await shot('wallpaper', '05-wallpaper');
   emit('foreground', { full: true, max: false, pid: 5, exe: 'game.exe' }); await wait(900); await shot('strip', '06-strip');
   emit('foreground', { full: false, max: false, pid: 5, exe: 'x.exe' });
   await js('island', `act('update', { theme: 'black' }); act('settings', 'appearance')`); await wait(2000);
@@ -148,7 +151,7 @@ app.whenReady().then(async () => {
   await js('island', `act('screenshot')`); await wait(2000);
   errors.push('info: screenshots ' + JSON.stringify(fs.readdirSync(app.getPath('pictures') + '/Ontos')));
   errors.push('info: reminder stored ' + (await js('island', 'S.reminders.length')));
-  await js('island', `act('update', { wallpaper: 'embers' }); setOpen(true); select('controls')`); await wait(1500); await shot('island', '02-controls'); await shot('wallpaper', '05-embers');
+  await js('island', `act('update', { wallpaper: ${JSON.stringify(wallFile)} }); setOpen(true); select('controls')`); await wait(1500); await shot('island', '02-controls'); await shot('wallpaper', '05-wallpaper');
   await js('island', `setOpen(false); act('update', { theme: 'glass', dock: true })`); await wait(2000); await shot('dock', '04-dock');
   await js('island', `act('settings', 'appearance')`); await wait(800); await js('settings', `section='appearance'; draw()`); await wait(400); await shot('settings', '07-appearance');
   errors.push('info: band ' + JSON.stringify(sent.filter((m) => m.cmd === 'band').slice(-1)));

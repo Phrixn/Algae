@@ -4,7 +4,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="island.css">
-<div id="island" class="surface"><div id="pill"></div><div id="panel"></div></div>
+<svg width="0" height="0" style="position:absolute"><filter id="liquid" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.008" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="34" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+<div id="island" class="surface"><div class="backdrop"></div><div id="pill"></div><div id="panel"></div></div>
 <script src="bridge.js"></script>
 <script src="common.js"></script>
 <script src="island.js"></script>

@@ -8,7 +8,7 @@ An island, taskbar and live wallpaper for Windows 11, and an island and live wal
 - Volume and brightness shown in the island
 - Floating taskbar with fixed icon positions, media buttons and battery level
 - Glass themes, with optional frosted glass behind other apps
-- Live wallpapers, game stats and FPS strip, mic mute and OBS status
+- Your own video or picture as a live wallpaper, game stats and FPS strip, mic mute and OBS status
 - Tells you when a new version is out
 
 ## Install
@@ -30,14 +30,17 @@ Uninstall it from Windows Settings, Apps.
 ## Android
 
 Android 8 or newer. The island has music controls, notifications and reminders, volume and brightness,
-quick controls, an app launcher, a timer and copied text, with themes and a live wallpaper. There is no taskbar.
+quick controls, screen recording, an app launcher, a timer and copied text, with themes and your own video or
+picture as a live wallpaper. There is no taskbar.
 
 1. Open **Releases** and download `Ontos.apk` on your phone, then open it. Android asks you to allow installing from your browser.
 2. Open Ontos and go through **Set up**. The island needs **Ontos island** turned on under Accessibility.
 3. If a switch is greyed out, open App info for Ontos, tap the menu at the top and choose **Allow restricted settings**.
 
 Accessibility is used to draw the island above the status bar and to show the volume keys in it.
-It does not read what is on your screen. Ontos goes online only to check GitHub for new versions and download them.
+With a glass theme it also takes a picture
+of the area behind the island as it opens, only to blur it; the picture stays in memory and is never saved or sent.
+Ontos goes online only to check GitHub for new versions and download them.
 
 ## Releasing a new version
 
