@@ -5,3 +5,7 @@ linux/
 vendor/*.zip
 vendor/SHASUMS256.txt
 *.log
+android/out/
+*.p12
+*.jks
+*.keystore

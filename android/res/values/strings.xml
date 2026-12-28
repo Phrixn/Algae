@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Ontos</string>
+  <string name="island_label">Ontos island</string>
+  <string name="island_why">Draws the island at the very top of the screen, and handles the volume keys while media plays so only the island shows the level. Ontos does not read what is on your screen.</string>
+</resources>

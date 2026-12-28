@@ -1,0 +1,37 @@
+#island{position:absolute;top:0;left:50%;transform:translateX(-50%);width:170px;height:34px;border-radius:calc(20px*var(--radius));transition:width .25s,height .25s;overflow:hidden}
+#pill{height:100%;display:flex;align-items:center;gap:8px;padding:0 10px}
+#pill img,#pill .art{width:24px;height:24px;border-radius:7px;object-fit:cover}
+#pill .big{width:32px;height:32px}
+#pill .text{flex:1;min-width:0;line-height:1.25}
+#pill .text div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meter{flex:1;height:6px;border-radius:3px;background:var(--bg3);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent)}
+.bars{display:flex;gap:2px;align-items:center;height:14px}
+.bars i{width:3px;height:100%;border-radius:2px;background:var(--accent);animation:bar .9s ease-in-out infinite alternate}
+.bars i:nth-child(2){animation-delay:-.5s}.bars i:nth-child(3){animation-delay:-.25s}
+@keyframes bar{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+#panel{display:none;height:100%;flex-direction:column;padding:10px;gap:8px}
+#island.open #pill{display:none}
+#island.open #panel{display:flex}
+#island.open{border-radius:calc(28px*var(--radius))}
+#tabs{display:flex;gap:4px;justify-content:space-between}
+#tabs button{flex:1;padding:7px 0}
+#view{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+#view>.list{flex:1}
+.cover{width:96px;height:96px;border-radius:16px;object-fit:cover;background:var(--bg2)}
+.cover.ic{padding:28px}
+.controls{justify-content:center;gap:14px}
+.controls button{width:52px;height:40px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tiles button{flex-direction:column;padding:10px 4px}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:6px;overflow:auto;align-content:start}
+.apps button{flex-direction:column;background:none;padding:6px 2px;min-width:0}
+.apps img{width:38px;height:38px}
+.apps span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.85em}
+input[type=range]{width:100%}
+.item small{color:var(--dim)}
+.clock{font-size:34px;font-variant-numeric:tabular-nums;text-align:center}
+/* without a real blur behind it, glass has to be more solid to stay readable */
+html:not(.blurred)[data-theme=glass] .surface{background:#10141cd9}
+html:not(.blurred)[data-theme=acrylic] .surface{background:#161a22ee}
+html:not(.blurred)[data-theme=candy] .surface{background:#7a3560e6}

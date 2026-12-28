@@ -1,6 +1,8 @@
 # Ontos
 
-An island, taskbar and live wallpaper for Windows 11.
+An island, taskbar and live wallpaper for Windows 11, and an island and live wallpaper for Android.
+
+## Windows
 
 - Island at the top of the screen: media, notifications, file shelf, clipboard, quick controls, phone link and more
 - Volume and brightness shown in the island
@@ -25,10 +27,25 @@ Setup needs administrator rights and downloads the app runtime (about 160 MB) on
 
 Uninstall it from Windows Settings, Apps.
 
+## Android
+
+Android 8 or newer. The island has music controls, notifications and reminders, volume and brightness,
+quick controls, an app launcher, a timer and copied text, with themes and a live wallpaper. There is no taskbar.
+
+1. Open **Releases** and download `Ontos.apk` on your phone, then open it. Android asks you to allow installing from your browser.
+2. Open Ontos and go through **Set up**. The island needs **Ontos island** turned on under Accessibility.
+3. If a switch is greyed out, open App info for Ontos, tap the menu at the top and choose **Allow restricted settings**.
+
+Accessibility is used to draw the island above the status bar and to show the volume keys in it.
+It does not read what is on your screen. Ontos goes online only to check GitHub for new versions and download them.
+
 ## Releasing a new version
 
-Push a tag such as `v2.1.0` (or run `release.bat`). GitHub Actions builds the installer and publishes the release,
+Push a tag such as `v2.1.0` (or run `release.bat`). GitHub Actions builds the installer and the APK and publishes the release,
 and installed copies offer the update.
+
+The APK is signed with a key kept in the repository secrets `ONTOS_KEYSTORE` and `ONTOS_KEYSTORE_PASSWORD`.
+Android only installs an update signed with the same key, so keep a private backup of it.
 
 To build yourself on Linux: install `mono-mcs mono-devel mono-utils nsis nodejs npm`, then `sh build.sh`.
 

@@ -1,0 +1,19 @@
+html,body{overflow:auto;background:#0b0d12;height:auto;min-height:100%;user-select:none}
+[data-theme=oled] body{background:#000}
+[data-theme=graphite] body{background:#15171b}
+[data-theme=rose] body{background:#2a1620}
+[data-theme=lavender] body{background:#1c1830}
+[data-theme=peach] body{background:#2a1a13}
+[data-theme=sakura] body{background:#fdf2f6}
+[data-theme=glass] body,[data-theme=acrylic] body{background:linear-gradient(160deg,#1b2540,#0b0d12 60%)}
+[data-theme=candy] body{background:linear-gradient(160deg,#7a3560,#1c2b4a)}
+#home{max-width:620px;margin:0 auto;padding:18px 14px 40px;display:flex;flex-direction:column;gap:10px;font-size:1.1em}
+h1{font-size:1.9em}
+h2{font-size:1em;color:var(--dim);margin-top:14px}
+.opt{background:var(--bg2);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center}
+.opt>div{flex:1;min-width:0}
+.opt small{display:block;color:var(--dim)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+button{padding:9px 14px}
+input[type=range]{width:150px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}

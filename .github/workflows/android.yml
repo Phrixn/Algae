@@ -1,0 +1,38 @@
+# Builds the Android app. With the signing secrets set, a version tag (or "Run workflow")
+# attaches Ontos.apk to that release; without them it only checks that the app compiles.
+name: Android
+on:
+  push:
+    branches: [main, android]
+    paths: ['android/**', 'app/ui/common.*', '.github/workflows/android.yml']
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pick the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then TAG="$GITHUB_REF_NAME"; else TAG=$(gh release view --json tagName --jq .tagName); fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+      - name: Build the APK
+        env:
+          ONTOS_KEYSTORE: ${{ secrets.ONTOS_KEYSTORE }}
+          ONTOS_KEYSTORE_PASSWORD: ${{ secrets.ONTOS_KEYSTORE_PASSWORD }}
+        run: VERSION="${TAG#v}" sh android/build.sh
+      - name: Attach it to the release
+        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f dist/Ontos.apk ]; then
+            echo "::error::Add the ONTOS_KEYSTORE and ONTOS_KEYSTORE_PASSWORD secrets, then run this again."
+            exit 1
+          fi
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Ontos ${TAG#v}" --generate-notes || true
+          gh release upload "$TAG" dist/Ontos.apk --clobber

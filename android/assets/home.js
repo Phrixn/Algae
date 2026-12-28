@@ -1,0 +1,46 @@
+/* The app screen: what Ontos needs permission for, and how it looks. */
+const home = document.getElementById('home');
+const update = (patch) => act('update', patch);
+const opt = (title, hint, control) => h('div', { class: 'opt' }, h('div', {}, title, hint && h('small', {}, hint)), control);
+const toggle = (key, title, hint) => opt(title, hint, h('input', { type: 'checkbox', checked: Boolean(S.settings[key]), 'aria-label': title, onchange: (e) => update({ [key]: e.target.checked }) }));
+const range = (key, title, min, max) => opt(title, null, h('input', { type: 'range', min, max, value: S.settings[key], 'aria-label': title, onchange: (e) => update({ [key]: Number(e.target.value) }) }));
+const chips = (key, options) => h('div', { class: 'chips' }, options.map(([id, label]) => h('button', { class: S.settings[key] === id ? 'on' : '', onclick: () => update({ [key]: id }) }, label)));
+
+const PERMISSIONS = [
+  ['island', 'The island', 'Turn on “Ontos island” under Accessibility (look in Downloaded apps). This lets it sit above the status bar.'],
+  ['notes', 'Notifications and music', 'Shows notifications and controls what is playing.'],
+  ['brightness', 'Brightness slider', 'Lets the island change screen brightness.'],
+  ['notify', 'Update notices', 'Tells you when a new version is out.'],
+  ['install', 'Install updates', 'Lets “Update now” open the new version.'],
+];
+const THEMES = ['black', 'oled', 'graphite', 'glass', 'acrylic', 'rose', 'lavender', 'peach', 'sakura', 'candy'];
+
+function draw() {
+  if (!S.settings) return;
+  const perms = S.perms || {}, y = window.scrollY;
+  home.replaceChildren(
+    h('h1', {}, 'Ontos'),
+    h('h2', {}, 'Set up'),
+    ...PERMISSIONS.map(([id, title, hint]) => opt(title, hint, h('button', { class: perms[id] ? '' : 'on', onclick: () => act('grant', id) }, perms[id] ? 'Allowed' : 'Allow'))),
+    opt('A switch is greyed out?', 'Android blocks it for apps installed from a file. Open App info, tap ⋮ at the top, then “Allow restricted settings”.', h('button', { onclick: () => act('grant', 'restricted') }, 'App info')),
+    h('h2', {}, 'Look'),
+    chips('theme', THEMES.map((t) => [t, t[0].toUpperCase() + t.slice(1)])),
+    range('corners', 'Rounded corners', 0, 130),
+    range('textScale', 'Text size', 85, 125),
+    h('h2', {}, 'Island'),
+    toggle('island', 'Show the island'),
+    range('top', 'Distance from the top', 0, 48),
+    toggle('volumeInIsland', 'Volume keys show only the island', 'While music or video plays.'),
+    toggle('noteToasts', 'Show new notifications in the island'),
+    toggle('hideLandscape', 'Hide in landscape on phones', 'Keeps it out of games and videos.'),
+    h('h2', {}, 'Live wallpaper'),
+    chips('wallpaper', [['embers', 'Embers'], ['horizon', 'Horizon'], ['tide', 'Tide'], ['file', 'My video or picture']]),
+    h('div', { class: 'chips' }, h('button', { onclick: () => act('pickWallpaper') }, 'Choose video or picture'), h('button', { class: 'on', onclick: () => act('setWallpaper') }, 'Set as live wallpaper')),
+    h('h2', {}, 'Updates'),
+    opt(S.update ? `Ontos ${S.update.version} is available` : `Ontos ${S.version}`, S.updateStatus || (S.update ? `You have ${S.version}.` : 'New versions come from GitHub.'),
+      h('button', { class: S.update ? 'on' : '', onclick: () => act(S.update ? 'installUpdate' : 'checkUpdate') }, S.update ? 'Update now' : 'Check')),
+    toggle('checkUpdates', 'Tell me about new versions'),
+  );
+  window.scrollTo(0, y);
+}
+connect((keys) => { if (['settings', 'perms', 'update', 'updateStatus', 'version'].some((k) => keys.includes(k))) draw(); });
