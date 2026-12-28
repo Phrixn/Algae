@@ -1,0 +1,41 @@
+# Ontos
+
+An island, taskbar and live wallpaper for Windows 11.
+
+- Island at the top of the screen: media, notifications, file shelf, clipboard, quick controls, phone link and more
+- Volume and brightness shown in the island
+- Floating taskbar with fixed icon positions, media buttons and battery level
+- Glass themes, with optional frosted glass behind other apps
+- Live wallpapers, game stats and FPS strip, mic mute and OBS status
+- Tells you when a new version is out
+
+## Install
+
+1. Open **Releases** on the right of this page and download `Ontos-Setup.exe`.
+2. Run it. It is not code-signed, so Windows SmartScreen may warn you: choose **More info**, then **Run anyway**.
+
+Setup needs administrator rights and downloads the app runtime (about 160 MB) on first install.
+
+## What it changes on your PC
+
+- Can hide the Windows taskbar while its own is on. `Ontos` restores it when you quit; so does uninstalling.
+- With frosted glass on, makes other apps' windows see-through and switches on Windows Transparency effects.
+- The optional FPS counter adds your account to the Performance Log Users group.
+- Asks GitHub for new versions a few times a day (can be turned off in Settings, About).
+
+Uninstall it from Windows Settings, Apps.
+
+## Releasing a new version
+
+Push a tag such as `v2.1.0` (or run `release.bat`). GitHub Actions builds the installer and publishes the release,
+and installed copies offer the update.
+
+To build yourself on Linux: install `mono-mcs mono-devel mono-utils nsis nodejs npm`, then `sh build.sh`.
+
+## Contributors
+
+Made by [Ico](https://github.com/Phrixn) together with [Claude](https://claude.ai) (Anthropic).
+
+## Licence
+
+MIT. FPS readings use [PresentMon](https://github.com/GameTechDev/PresentMon) (MIT, licence in `vendor/`).

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+build/
+linux/
+vendor/*.zip
+vendor/SHASUMS256.txt
+*.log

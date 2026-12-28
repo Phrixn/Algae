@@ -1,0 +1,16 @@
+{
+  "name": "ontos",
+  "version": "2.0.0",
+  "description": "Island, taskbar and live wallpaper for Windows 11",
+  "main": "main.js",
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "productName": "Ontos",
+  "devDependencies": {
+    "electron": "45.8.2"
+  }
+}
