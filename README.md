@@ -4,7 +4,7 @@ An island, taskbar and live wallpaper for Windows 11, and an island and live wal
 
 ![Ontos on Windows 11 and Android](docs/media/ontos-hero.png)
 
-**[Watch the demo video](docs/media/ontos-demo.mp4)** (76 seconds, no sound)
+**[Watch the demo video](docs/media/ontos-demo.mp4)** 
 
 The pictures and video show the app's own interface on a simulated desktop and phone, with made-up songs and apps.
 
