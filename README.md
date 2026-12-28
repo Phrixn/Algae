@@ -2,7 +2,17 @@
 
 An island, taskbar and live wallpaper for Windows 11, and an island and live wallpaper for Android.
 
+![Ontos on Windows 11 and Android](docs/media/ontos-hero.png)
+
+**[Watch the demo video](docs/media/ontos-demo.mp4)** (76 seconds, no sound)
+
+The pictures and video show the app's own interface on a simulated desktop and phone, with made-up songs and apps.
+
 ## Windows
+
+![Ontos on Windows 11](docs/media/ontos-windows.gif)
+
+![Windows screenshots: music, quick controls and themes](docs/media/ontos-windows-screens.png)
 
 - Island at the top of the screen: media, notifications, file shelf, clipboard, quick controls, phone link and more
 - Volume and brightness shown in the island
@@ -28,6 +38,10 @@ Setup needs administrator rights and downloads the app runtime (about 160 MB) on
 Uninstall it from Windows Settings, Apps.
 
 ## Android
+
+<p align="center"><img src="docs/media/ontos-android.gif" width="300" alt="Ontos on Android"></p>
+
+![Android screenshots: music, quick controls, candy glass, recording and settings](docs/media/ontos-android-screens.png)
 
 Android 8 or newer. The island has music controls, notifications and reminders, volume and brightness,
 quick controls, screen recording, an app launcher, a timer and copied text, with themes and your own video or
