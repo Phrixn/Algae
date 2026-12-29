@@ -1,4 +1,4 @@
-# Pushing a tag such as v2.1.0 builds Ontos-Setup.exe and publishes it as a release.
+# Pushing a tag such as v2.1.0 builds algae-Setup.exe and publishes it as a release.
 name: Release
 on:
   push:
@@ -16,14 +16,14 @@ jobs:
       - name: Install build tools
         run: sudo apt-get update && sudo apt-get install -y mono-mcs mono-devel mono-utils nsis
       - name: Build the installer
-        run: VERSION="${GITHUB_REF_NAME#v}" ONTOS_REPO="$GITHUB_REPOSITORY" sh build.sh
+        run: VERSION="${GITHUB_REF_NAME#v}" ALGAE_REPO="$GITHUB_REPOSITORY" sh build.sh
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         # works whether the release already exists (made on the website) or only the tag does
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/Ontos-Setup.exe --clobber
+            gh release upload "$GITHUB_REF_NAME" dist/algae-Setup.exe --clobber
           else
-            gh release create "$GITHUB_REF_NAME" dist/Ontos-Setup.exe --title "Ontos ${GITHUB_REF_NAME#v}" --generate-notes
+            gh release create "$GITHUB_REF_NAME" dist/algae-Setup.exe --title "algae ${GITHUB_REF_NAME#v}" --generate-notes
           fi

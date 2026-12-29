@@ -19,7 +19,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-/** Records the screen to Movies/Ontos until stopped from the island or the notification. */
+/** Records the screen to Movies/algae until stopped from the island or the notification. */
 public class RecordService extends Service {
   static RecordService live;
   private MediaProjection projection;
@@ -69,7 +69,7 @@ public class RecordService extends Service {
       float scale = Math.min(1f, (lite ? 720f : 1080f) / Math.min(screen.widthPixels, screen.heightPixels));
       int w = (int) (screen.widthPixels * scale) & ~15, h = (int) (screen.heightPixels * scale) & ~15;
 
-      String name = "Ontos-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date()) + ".mp4";
+      String name = "algae-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date()) + ".mp4";
       recorder = new MediaRecorder();
       if (mic) recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
       recorder.setVideoSource(MediaRecorder.VideoSource.SURFACE);
@@ -78,7 +78,7 @@ public class RecordService extends Service {
         ContentValues v = new ContentValues();
         v.put(MediaStore.Video.Media.DISPLAY_NAME, name);
         v.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
-        v.put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/Ontos");
+        v.put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/algae");
         v.put(MediaStore.Video.Media.IS_PENDING, 1);
         saved = getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v);
         file = getContentResolver().openFileDescriptor(saved, "rw");
@@ -97,7 +97,7 @@ public class RecordService extends Service {
       recorder.setVideoFrameRate(30);
       recorder.setVideoEncodingBitRate(lite ? 5_000_000 : 8_000_000);
       recorder.prepare();
-      display = projection.createVirtualDisplay("ontos", w, h, screen.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+      display = projection.createVirtualDisplay("algae", w, h, screen.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
         recorder.getSurface(), null, null);
       recorder.start();
       started = true;
@@ -130,7 +130,7 @@ public class RecordService extends Service {
     }
     if (plain != null && !good) plain.delete();
     Core.set("recording", 0);
-    if (good) say("Recording saved", plain == null ? "In Movies/Ontos." : plain.getAbsolutePath());
+    if (good) say("Recording saved", plain == null ? "In Movies/algae." : plain.getAbsolutePath());
     stopForeground(true);
     stopSelf();
   }

@@ -25,7 +25,7 @@ const DEFAULTS = {
 
 const updates = require('./services/update');
 const pkg = require('./package.json');
-const REPO = pkg.ontosRepo || ''; // "owner/name", written in by the release build
+const REPO = pkg.algaeRepo || ''; // "owner/name", written in by the release build
 
 const state = {
   settings: null, media: null, audio: {}, foreground: {}, stats: null, fps: null, windows: [], system: null, radios: [],
@@ -38,7 +38,7 @@ const GLASS = ['glass', 'acrylic', 'candy'];
 // colour laid over the frost behind other apps, as AABBGGRR
 const FROST_TINT = { glass: 0x16ffffff, acrylic: 0x34ffffff, candy: 0x1cc896ff };
 const ISLAND_BAND = 40; // collapsed island plus its margin
-const log = (line) => { try { const f = userFile('ontos.log'); if (fs.existsSync(f) && fs.statSync(f).size > 2e5) fs.rmSync(f); fs.appendFileSync(f, `${new Date().toISOString()} ${line}\n`); } catch { /* logging must never break the app */ } };
+const log = (line) => { try { const f = userFile('algae.log'); if (fs.existsSync(f) && fs.statSync(f).size > 2e5) fs.rmSync(f); fs.appendFileSync(f, `${new Date().toISOString()} ${line}\n`); } catch { /* logging must never break the app */ } };
 
 let helper, media, band, meter, tray, islandWin, dockWin, stripWin, settingsWin, stopObs, stopTwitch, phoneServer;
 const wallWins = new Map();
@@ -73,8 +73,8 @@ function announce() {
   const found = state.update;
   if (!found || announced === found.version || state.foreground?.full) return;
   announced = found.version;
-  toast(`Ontos ${found.version} is out`, '', 'update');
-  tray?.displayBalloon?.({ title: `Ontos ${found.version} is out`, content: 'Click to update now.' });
+  toast(`algae ${found.version} is out`, '', 'update');
+  tray?.displayBalloon?.({ title: `algae ${found.version} is out`, content: 'Click to update now.' });
 }
 async function installUpdate() {
   const found = state.update;
@@ -83,7 +83,7 @@ async function installUpdate() {
   set('updateStatus', 'Downloading…');
   try {
     const file = await updates.download(web, found, app.getPath('temp'));
-    const problem = await shell.openPath(file); // setup asks for admin rights itself and closes Ontos
+    const problem = await shell.openPath(file); // setup asks for admin rights itself and closes algae
     if (problem) throw new Error(problem);
     set('updateStatus', 'Finish the setup window to update.');
   } catch (e) {
@@ -349,7 +349,7 @@ function update(patch) {
   save('settings.json', next);
   if ('theme' in patch) applyProtection();
   if ('reserveTop' in patch) applyBand();
-  if ('dock' in patch || 'hideTaskbar' in patch) { log(`taskbar: Ontos ${next.dock ? 'on' : 'off'}, hide Windows ${next.hideTaskbar ? 'on' : 'off'}`); applyDock(); }
+  if ('dock' in patch || 'hideTaskbar' in patch) { log(`taskbar: algae ${next.dock ? 'on' : 'off'}, hide Windows ${next.hideTaskbar ? 'on' : 'off'}`); applyDock(); }
   if ('gameStrip' in patch) applyStrip();
   if ('dock' in patch || 'gameStrip' in patch) { watchHelper(); refreshVisibility(); }
   if (['volumeInIsland', 'theme', 'glassApps', 'glassAmount', 'glassSkip', 'glassStyle'].some((k) => k in patch)) watchHelper();
@@ -383,7 +383,7 @@ function applyTwitch() {
 
 function openSettings(section = 'general') {
   if (settingsWin) { settingsWin.show(); settingsWin.focus(); settingsWin.webContents.send('section', section); return; }
-  settingsWin = make('settings', { icon: path.join(__dirname, 'icon.png'), width: 880, height: 640, frame: true, transparent: false, skipTaskbar: false, resizable: true, minimizable: true, hasShadow: true, backgroundColor: '#0d0f14', autoHideMenuBar: true, title: 'Ontos settings' });
+  settingsWin = make('settings', { icon: path.join(__dirname, 'icon.png'), width: 880, height: 640, frame: true, transparent: false, skipTaskbar: false, resizable: true, minimizable: true, hasShadow: true, backgroundColor: '#0d0f14', autoHideMenuBar: true, title: 'algae settings' });
   settingsWin.setMenu(null);
   settingsWin.once('ready-to-show', () => { settingsWin.show(); settingsWin.webContents.send('section', section); });
   settingsWin.on('closed', () => { settingsWin = null; });
@@ -429,7 +429,7 @@ const addToShelf = (paths) => {
 
 // ---------- capture ----------
 const stamp = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().replace(/[:T]/g, '-').slice(0, 19); // local time
-const outDir = (base) => { const d = path.join(app.getPath(base), 'Ontos'); fs.mkdirSync(d, { recursive: true }); return d; };
+const outDir = (base) => { const d = path.join(app.getPath(base), 'algae'); fs.mkdirSync(d, { recursive: true }); return d; };
 async function screenshot() {
   const d = screen.getPrimaryDisplay();
   await new Promise((r) => setTimeout(r, 350)); // let the island close first
@@ -473,7 +473,7 @@ const actions = {
   openUri: (uri) => { if (/^(ms-settings:|ms-screenclip:|ms-availablenetworks:|https?:\/\/)/.test(uri)) shell.openExternal(uri); },
   launch: (file) => { if (fs.existsSync(file)) shell.openPath(file); },
   reveal: (file) => shell.showItemInFolder(file),
-  openLog: () => { log('log opened'); shell.showItemInFolder(userFile('ontos.log')); },
+  openLog: () => { log('log opened'); shell.showItemInFolder(userFile('algae.log')); },
   // dock
   peekTaskbar: () => {
     set('dockPeek', true); applyTaskbar();
@@ -520,7 +520,7 @@ const actions = {
   },
   recordBytes: (bytes) => { recordStream?.write(Buffer.from(bytes)); },
   recordStart: () => { const file = path.join(outDir('videos'), `Recording ${stamp()}.webm`); recordStream = fs.createWriteStream(file); set('recording', true); return file; },
-  recordStop: () => { recordStream?.end(); recordStream = null; set('recording', false); toast('Recording saved', 'Videos\\Ontos'); },
+  recordStop: () => { recordStream?.end(); recordStream = null; set('recording', false); toast('Recording saved', 'Videos\\algae'); },
   // tools
   timer: (cmd, minutes = 25, rest = 5) => {
     const t = state.timer;
@@ -567,7 +567,7 @@ const actions = {
 // A wallpaper window sits behind the desktop, which Chromium would otherwise treat as hidden and stop drawing.
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
-app.setAppUserModelId('Ontos');
+app.setAppUserModelId('algae');
 protocol.registerSchemesAsPrivileged([{ scheme: 'wall', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true } }]);
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -577,8 +577,8 @@ else {
   app.whenReady().then(() => {
     // first run under the new name: bring over settings, pins, shelf and wallpapers
     try {
-      const old = path.join(app.getPath('appData'), 'Islet');
-      if (!fs.existsSync(userFile('settings.json')) && fs.existsSync(path.join(old, 'settings.json'))) {
+      const old = ['Ontos', 'Islet'].map((n) => path.join(app.getPath('appData'), n)).find((d) => fs.existsSync(path.join(d, 'settings.json')));
+      if (old && !fs.existsSync(userFile('settings.json'))) {
         fs.mkdirSync(app.getPath('userData'), { recursive: true });
         for (const f of fs.readdirSync(old)) if (f.endsWith('.json')) fs.copyFileSync(path.join(old, f), userFile(f));
       }
@@ -650,7 +650,7 @@ else {
       }
       if (type === 'foreground') meter.watch(state.settings.fps && state.settings.gameStrip && data.full ? data.pid : 0);
       // our own overlay windows don't belong in the taskbar's app list
-      if (type === 'windows') data = data.filter((w) => path.basename(w.exe) !== path.basename(process.execPath) || w.title === 'Ontos settings');
+      if (type === 'windows') data = data.filter((w) => path.basename(w.exe) !== path.basename(process.execPath) || w.title === 'algae settings');
       if (type === 'windows') rememberOrder(data.map((w) => w.exe));
       if (JSON.stringify(state[type]) === JSON.stringify(data)) return;
       set(type, data);
@@ -684,13 +684,13 @@ else {
     if (state.settings.firstRun) { update({ firstRun: false }); openSettings('general'); }
 
     tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 }));
-    tray.setToolTip('Ontos');
+    tray.setToolTip('algae');
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'Settings', click: () => openSettings() },
       { label: 'Check for updates', click: () => { openSettings('about'); checkUpdate(true); } },
       { label: 'Restore Windows taskbar', click: () => update({ dock: false, hideTaskbar: false }) },
       { type: 'separator' },
-      { label: 'Quit Ontos', click: () => app.quit() },
+      { label: 'Quit algae', click: () => app.quit() },
     ]));
     tray.on('click', () => openSettings());
     tray.on('balloon-click', () => installUpdate());
@@ -743,6 +743,6 @@ else {
     phoneServer?.stop(); meter?.stop(); media?.stop(); band?.stop();
     for (const w of wallWins.values()) w.destroy();
     helper?.stop(); // closing stdin makes the helper restore the taskbar
-    if (process.platform === 'win32') spawn(path.join(bridge.binDir(), 'OntosHelper.exe'), ['restore'], { detached: true, stdio: 'ignore' }).unref();
+    if (process.platform === 'win32') spawn(path.join(bridge.binDir(), 'algaeHelper.exe'), ['restore'], { detached: true, stdio: 'ignore' }).unref();
   });
 }

@@ -15,7 +15,7 @@ const appName = (id) => String(id).split('!')[0].split('_')[0].split('\\').pop()
 
 function read() {
   const { DatabaseSync } = require('node:sqlite');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ontos-n-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'algae-n-'));
   try {
     const copy = path.join(dir, 'n.db');
     fs.copyFileSync(source, copy);

@@ -1,4 +1,4 @@
-# Ontos media + radio bridge (Windows PowerShell 5.1). JSON lines on stdin/stdout.
+# algae media + radio bridge (Windows PowerShell 5.1). JSON lines on stdin/stdout.
 $ErrorActionPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 Add-Type -AssemblyName System.Runtime.WindowsRuntime

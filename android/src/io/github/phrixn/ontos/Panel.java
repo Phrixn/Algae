@@ -40,7 +40,7 @@ class Panel extends WebView {
   }
   void send(String channel, Object data) {
     String json = data instanceof String ? JSONObject.quote((String) data) : String.valueOf(data);
-    evaluateJavascript("window.__ontos&&window.__ontos(" + JSONObject.quote(channel) + "," + json + ")", null);
+    evaluateJavascript("window.__algae&&window.__algae(" + JSONObject.quote(channel) + "," + json + ")", null);
   }
   @Override public void destroy() {
     Core.detach(this);

@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const INSTALLER = 'Ontos-Setup.exe';
+const INSTALLER = 'algae-Setup.exe';
 const parts = (v) => String(v).replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0);
 function newer(a, b) {
   const x = parts(a), y = parts(b);
@@ -29,7 +29,7 @@ async function download(fetch, found, folder) {
   const data = Buffer.from(await r.arrayBuffer());
   if (data.length !== found.size) throw new Error('the download is incomplete');
   if (found.digest.startsWith('sha256:') && crypto.createHash('sha256').update(data).digest('hex') !== found.digest.slice(7)) throw new Error('the download does not match its checksum');
-  const file = path.join(folder, `Ontos-Setup-${found.version.replace(/[^\w.-]/g, '')}.exe`);
+  const file = path.join(folder, `algae-Setup-${found.version.replace(/[^\w.-]/g, '')}.exe`);
   fs.writeFileSync(file, data);
   return file;
 }

@@ -143,7 +143,7 @@ const empty = (text) => h('div', { class: 'dim', style: 'text-align:center;paddi
 const views = {
   music() {
     const m = S.media;
-    if (!m) return [empty('Nothing is playing. Allow notification access in the Ontos app to see music here.')];
+    if (!m) return [empty('Nothing is playing. Allow notification access in the algae app to see music here.')];
     return [
       h('div', { class: 'row' }, artwork('cover'), h('div', { class: 'grow' }, h('div', { class: 'clip' }, h('b', {}, m.title)), h('div', { class: 'clip dim' }, m.artist))),
       waveBar(m),
@@ -231,15 +231,15 @@ function draw() {
 }
 
 pill.onclick = () => setOpen(true);
-window.ontos.on('close', () => { if (open) setOpen(false); });
-window.ontos.on('toast', (t) => say(t, t.kind === 'update' ? 25000 : 3500));
-window.ontos.on('level', (l) => { if (!note || note.level !== undefined) say(l, 1600); });
-window.ontos.on('frost', (url) => {
+window.algae.on('close', () => { if (open) setOpen(false); });
+window.algae.on('toast', (t) => say(t, t.kind === 'update' ? 25000 : 3500));
+window.algae.on('level', (l) => { if (!note || note.level !== undefined) say(l, 1600); });
+window.algae.on('frost', (url) => {
   if (!waiting) return;
   clearTimeout(waiting);
   frost(url, () => { if (!waiting) return; waiting = null; reveal(true); });
 });
-window.ontos.on('clip', (text) => {
+window.algae.on('clip', (text) => {
   clips = [text, ...clips.filter((c) => c !== text)].slice(0, 20); keep('clips', clips);
   if (open && tab === 'clips') draw();
 });

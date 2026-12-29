@@ -150,7 +150,7 @@ const VIEWS = {
   },
   shelf(out) {
     out.append(h('div', { class: 'row' }, h('div', { class: 'drop grow dim' }, 'Drop files here'), iconButton('plus', 'Choose files', () => act('shelfPick'))));
-    out.append(h('div', { class: 'list' }, S.shelf.map((f) => h('div', { class: 'item', draggable: true, ondragstart: (e) => { e.preventDefault(); window.ontos.dragFile(f.path); } },
+    out.append(h('div', { class: 'list' }, S.shelf.map((f) => h('div', { class: 'item', draggable: true, ondragstart: (e) => { e.preventDefault(); window.algae.dragFile(f.path); } },
       icon('shelf'), h('span', { class: 'grow clip', title: f.path, ondblclick: () => act('launch', f.path) }, f.name), iconButton('up', 'Show in folder', () => act('reveal', f.path)), iconButton('x', 'Remove from shelf', () => act('shelfRemove', f.path))))));
   },
   clips(out) {
@@ -315,13 +315,13 @@ addEventListener('blur', () => { holding = false; setTimeout(() => { if (!island
 addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
 addEventListener('dragenter', (e) => { if (e.dataTransfer.types.includes('Files')) { setOpen(true); if (tab !== 'shelf') select('shelf'); } });
 addEventListener('dragover', (e) => e.preventDefault());
-addEventListener('drop', (e) => { e.preventDefault(); const paths = [...e.dataTransfer.files].map((f) => window.ontos.pathOf(f)).filter(Boolean); if (paths.length) act('shelfAdd', paths); });
+addEventListener('drop', (e) => { e.preventDefault(); const paths = [...e.dataTransfer.files].map((f) => window.algae.pathOf(f)).filter(Boolean); if (paths.length) act('shelfAdd', paths); });
 
-window.ontos.on('toast', (t) => showNote(t, t.kind === 'update' ? 25000 : t.kind === 'alarm' ? 12000 : 4500));
-window.ontos.on('volume', (v) => { if (!open) showNote(v.brightness !== undefined ? { level: v.brightness, icon: 'sun' } : { level: v.volume, muted: v.muted, icon: 'vol' }, 1800); });
-window.ontos.on('open', () => setOpen(true));
-window.ontos.on('fullscreen', (v) => { fullscreen = v; size(); wake(); });
-window.ontos.on('recapture', () => { unhear(); if (S.media?.playing) listen(); wake(); });
+window.algae.on('toast', (t) => showNote(t, t.kind === 'update' ? 25000 : t.kind === 'alarm' ? 12000 : 4500));
+window.algae.on('volume', (v) => { if (!open) showNote(v.brightness !== undefined ? { level: v.brightness, icon: 'sun' } : { level: v.volume, muted: v.muted, icon: 'vol' }, 1800); });
+window.algae.on('open', () => setOpen(true));
+window.algae.on('fullscreen', (v) => { fullscreen = v; size(); wake(); });
+window.algae.on('recapture', () => { unhear(); if (S.media?.playing) listen(); wake(); });
 
 passThrough();
 glass();

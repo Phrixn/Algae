@@ -191,7 +191,7 @@ final class Core {
         if (!secret && data != null && data.getItemCount() > 0 && data.getItemAt(0).getText() != null) send("clip", data.getItemAt(0).getText().toString());
         break;
       }
-      case "copy": ((ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Ontos", args.optString(0))); break;
+      case "copy": ((ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("algae", args.optString(0))); break;
       case "home": open(new Intent(app, MainActivity.class)); break;
       case "checkUpdate": Updater.check(app, true); break;
       case "installUpdate": Updater.install(app); break;

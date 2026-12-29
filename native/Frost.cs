@@ -71,7 +71,7 @@ static class Frost {
     try {
       try { SetThreadDpiAwarenessContext((IntPtr)(-4)); } catch (EntryPointNotFoundException) { } // real pixels on every monitor
       var c = new WNDCLASSEX(); c.size = Marshal.SizeOf(typeof(WNDCLASSEX)); c.proc = proc; c.instance = GetModuleHandle(null);
-      c.background = GetStockObject(4); c.name = "OntosFrost";
+      c.background = GetStockObject(4); c.name = "algaeFrost";
       if (RegisterClassEx(ref c) == 0) return;
       foreach (var range in new[] { new uint[] { 3, 3 }, new uint[] { 0x16, 0x17 }, new uint[] { 0x800B, 0x800B } })
         SetWinEventHook(range[0], range[1], IntPtr.Zero, onEvent, 0, 0, 2); // front window, minimise, move
@@ -225,7 +225,7 @@ static class Frost {
 
   static Pane Create() {
     // tool window (not in Alt+Tab or the taskbar), never takes focus
-    var h = CreateWindowEx(0x08000080, "OntosFrost", "", 0x80000000, 0, 0, 1, 1, IntPtr.Zero, IntPtr.Zero, GetModuleHandle(null), IntPtr.Zero);
+    var h = CreateWindowEx(0x08000080, "algaeFrost", "", 0x80000000, 0, 0, 1, 1, IntPtr.Zero, IntPtr.Zero, GetModuleHandle(null), IntPtr.Zero);
     if (h == IntPtr.Zero) return null;
     int on = 1; DwmSetWindowAttribute(h, 3, ref on, 4);                    // no open and close animations
     int none = unchecked((int)0xFFFFFFFE); DwmSetWindowAttribute(h, 34, ref none, 4); // no border line

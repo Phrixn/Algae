@@ -1,6 +1,6 @@
 {
-  "name": "ontos",
-  "version": "2.0.2",
+  "name": "algae",
+  "version": "2.0.3",
   "description": "Island, taskbar and live wallpaper for Windows 11",
   "main": "main.js",
   "keywords": [],
@@ -9,7 +9,7 @@
   "dependencies": {
     "qrcode": "^1.5.4"
   },
-  "productName": "Ontos",
+  "productName": "algae",
   "devDependencies": {
     "electron": "45.8.2"
   }

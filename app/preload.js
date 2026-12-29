@@ -1,7 +1,7 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 const CHANNELS = ['state', 'toast', 'volume', 'open', 'fullscreen', 'section', 'recapture', 'dockShown', 'pointer'];
 
-contextBridge.exposeInMainWorld('ontos', {
+contextBridge.exposeInMainWorld('algae', {
   init: () => ipcRenderer.invoke('init'),
   act: (name, ...args) => ipcRenderer.invoke('act', name, ...args),
   on: (channel, fn) => { if (CHANNELS.includes(channel)) ipcRenderer.on(channel, (e, data) => fn(data)); },

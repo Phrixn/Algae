@@ -12,9 +12,9 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
 
-/** New versions are GitHub releases of the project with Ontos.apk attached. */
+/** New versions are GitHub releases of the project with algae.apk attached. */
 final class Updater {
-  private static final String REPO = "Phrixn/Ontos";
+  private static final String REPO = "Phrixn/algae";
   private static volatile JSONObject found;
   private static volatile boolean busy;
 
@@ -33,7 +33,7 @@ final class Updater {
     HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
     c.setConnectTimeout(15000);
     c.setReadTimeout(30000);
-    c.setRequestProperty("User-Agent", "Ontos");
+    c.setRequestProperty("User-Agent", "algae");
     try {
       if (c.getResponseCode() != 200) throw new IOException("GitHub answered " + c.getResponseCode());
       ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -54,7 +54,7 @@ final class Updater {
         JSONArray assets = release.optJSONArray("assets");
         JSONObject apk = null;
         for (int i = 0; assets != null && i < assets.length(); i++)
-          if ("Ontos.apk".equals(assets.getJSONObject(i).optString("name"))) apk = assets.getJSONObject(i);
+          if ("algae.apk".equals(assets.getJSONObject(i).optString("name"))) apk = assets.getJSONObject(i);
         boolean is = apk != null && newer(version, Core.version())
           && apk.optString("browser_download_url").startsWith("https://github.com/" + REPO + "/releases/download/");
         found = is ? apk.put("version", version) : null;
@@ -62,7 +62,7 @@ final class Updater {
         Core.set("updateStatus", !is && asked ? "You have the newest version." : "");
         if (is && (asked || !version.equals(Core.prefs().getString("announced", "")))) {
           Core.prefs().edit().putString("announced", version).apply();
-          Core.send("toast", new JSONObject().put("kind", "update").put("title", "Ontos " + version + " is out"));
+          Core.send("toast", new JSONObject().put("kind", "update").put("title", "algae " + version + " is out"));
           notification(app, version);
         }
       } catch (Exception e) {
@@ -77,7 +77,7 @@ final class Updater {
     PendingIntent tap = PendingIntent.getActivity(app, 1, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     try {
       m.notify(1, new Notification.Builder(app, "updates").setSmallIcon(android.R.drawable.stat_sys_download_done)
-        .setContentTitle("Ontos " + version + " is out").setContentText("Tap to update now.").setContentIntent(tap).setAutoCancel(true).build());
+        .setContentTitle("algae " + version + " is out").setContentText("Tap to update now.").setContentIntent(tap).setAutoCancel(true).build());
     } catch (SecurityException ignored) { } // notifications not allowed
   }
   static void install(Context context) {
@@ -85,7 +85,7 @@ final class Updater {
     JSONObject apk = found;
     if (apk == null || busy) return;
     if (!app.getPackageManager().canRequestPackageInstalls()) {
-      Core.set("updateStatus", "Allow Ontos to install apps, then press Update now again.");
+      Core.set("updateStatus", "Allow algae to install apps, then press Update now again.");
       Core.open(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + app.getPackageName())));
       return;
     }
@@ -106,7 +106,7 @@ final class Updater {
         params.setAppPackageName(app.getPackageName());
         int id = installer.createSession(params);
         try (PackageInstaller.Session session = installer.openSession(id)) {
-          try (OutputStream out = session.openWrite("ontos", 0, data.length)) {
+          try (OutputStream out = session.openWrite("algae", 0, data.length)) {
             out.write(data);
             session.fsync(out);
           }

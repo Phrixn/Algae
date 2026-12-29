@@ -12,12 +12,12 @@ const field = (title, help, value, on, type = 'text') => opt(title, help, h('inp
 
 // apps that can be left solid: the ones open now, plus any already switched off
 const appName = (exe) => exe.split('\\').pop().toLowerCase();
-const appNames = () => [...new Set([...(S.windows || []).map((w) => appName(w.exe || '')), ...S.settings.glassSkip])].filter((n) => n && !n.startsWith('ontos')).sort();
+const appNames = () => [...new Set([...(S.windows || []).map((w) => appName(w.exe || '')), ...S.settings.glassSkip])].filter((n) => n && !n.startsWith('algae')).sort();
 function glassRows() {
   const skip = S.settings.glassSkip;
   return [
     ...(['glass', 'acrylic', 'candy'].includes(S.settings.theme) ? [] : [opt('Waiting for a glass theme', 'Pick Glass, Acrylic or Candy glass above to see it.', null)]),
-    choice('Blur', 'Frosted: a blurred copy of your wallpaper, drawn by Ontos. Live: Windows blurs whatever is behind, including other windows, when energy saver is off.', 'glassStyle', [['frost', 'Frosted'], ['live', 'Live'], ['off', 'None']]),
+    choice('Blur', 'Frosted: a blurred copy of your wallpaper, drawn by algae. Live: Windows blurs whatever is behind, including other windows, when energy saver is off.', 'glassStyle', [['frost', 'Frosted'], ['live', 'Live'], ['off', 'None']]),
     range('How see-through', 'Higher shows more frost and makes the app’s text fainter.', 'glassAmount', 4, 40),
     opt('Which apps', 'Switch an app off to keep it solid. Only open apps are listed.', null),
     ...appNames().map((n) => toggle(n === 'applicationframehost.exe' ? 'Microsoft Store apps' : n.replace(/\.exe$/, ''), null, !skip.includes(n), (on) => set({ glassSkip: on ? skip.filter((x) => x !== n) : [...skip, n] }))),
@@ -26,7 +26,7 @@ function glassRows() {
 
 const PAGES = {
   general: ['General', () => [
-    flag('autostart', 'Run at startup', 'Start Ontos when you sign in.'),
+    flag('autostart', 'Run at startup', 'Start algae when you sign in.'),
     flag('reserveTop', 'Keep windows below the island', 'Reserves a thin band along the top, so maximized apps never sit under the island. The opened panel still floats over them.'),
     flag('islandStrip', 'Slim strip under maximized windows', 'Used when the setting above is off: the island shrinks to a thin line over maximized windows.'),
     flag('volumeInIsland', 'Volume and brightness in the island', 'Shows them in the island and hides the Windows popup (which also hides its airplane mode and similar notices).'),
@@ -44,10 +44,10 @@ const PAGES = {
     range('Corners', 'From square to fully round.', 'corners', 0, 100),
     choice('Motion', 'Fluid follows the screen refresh rate. Battery saver turns animations down.', 'motion', [['fluid', 'Fluid'], ['balanced', 'Balanced'], ['saver', 'Battery saver']]),
     choice('Visualizer', null, 'visualizer', [['pixels', 'Pixels'], ['bars', 'Bars']]),
-    range('Text size', 'Accessibility: make Ontos’s text larger.', 'textScale', 90, 130),
+    range('Text size', 'Accessibility: make algae’s text larger.', 'textScale', 90, 130),
   ]],
   taskbar: ['Taskbar', () => [
-    flag('dock', 'Ontos taskbar', 'A floating bar in place of the Windows taskbar. Right-click an app to pin, unpin or close it. The Windows taskbar returns when you turn this off or quit.'),
+    flag('dock', 'algae taskbar', 'A floating bar in place of the Windows taskbar. Right-click an app to pin, unpin or close it. The Windows taskbar returns when you turn this off or quit.'),
     choice('When the taskbar is not in use', 'Hidden: it slides away and apps use the whole height. Touch the bottom edge of the screen to bring it back.', 'dockAutoHide', [[true, 'Hide automatically'], [false, 'Always visible']]),
     flag('hideTaskbar', 'Hide the Windows taskbar', 'Island only. Start still opens with the Windows key.'),
     flag('dockBadges', 'Notification count', 'Show how many notifications are waiting.'),
@@ -85,10 +85,10 @@ const PAGES = {
   about: ['About', () => [
     opt('Windows helper', S.helperOk ? 'Running.' : 'Not responding. Volume, taskbar and window features will not work.', h('button', { onclick: () => act('openLog') }, 'Show log file')),
     opt('Top band', S.bandTop > 0 ? `Active: windows start ${S.bandTop}px from the top.` : 'Not active.', null),
-    opt(S.update ? `Ontos ${S.update.version} is available` : `Ontos ${S.version}`, S.updateStatus || (S.update ? `You have ${S.version}.` : 'New versions come from the project’s GitHub releases.'),
+    opt(S.update ? `algae ${S.update.version} is available` : `algae ${S.version}`, S.updateStatus || (S.update ? `You have ${S.version}.` : 'New versions come from the project’s GitHub releases.'),
       h('button', { onclick: () => act(S.update ? 'installUpdate' : 'checkUpdate') }, S.update ? 'Update now' : 'Check for updates')),
     flag('checkUpdates', 'Tell me about new versions', 'Asks GitHub a few times a day.'),
-    opt('About', 'A personal island, taskbar and live wallpaper for Windows 11. FPS readings use PresentMon (MIT licence, included).', h('button', { onclick: () => act('quit') }, 'Quit Ontos')),
+    opt('About', 'A personal island, taskbar and live wallpaper for Windows 11. FPS readings use PresentMon (MIT licence, included).', h('button', { onclick: () => act('quit') }, 'Quit algae')),
   ]],
 };
 
@@ -100,7 +100,7 @@ function draw() {
   else { page.replaceChildren(...content); page.dataset.section = section; }
   page.scrollTop = top;
 }
-window.ontos.on('section', (s) => { if (PAGES[s]) { section = s; draw(); } });
+window.algae.on('section', (s) => { if (PAGES[s]) { section = s; draw(); } });
 let appsShown = '';
 connect((keys) => {
   const apps = S.settings ? appNames().join() : '', appsChanged = section === 'appearance' && apps !== appsShown;

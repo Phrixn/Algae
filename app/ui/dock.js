@@ -95,7 +95,7 @@ function draw() {
     })()] : []),
     ['clock', { tip: 'Calendar and notifications', click: keys('win+n'), look: time + date, body: () => [h('span', { class: 'time' }, h('span', {}, time), h('span', {}, date))] }],
     ['bell', { tip: 'Notifications', click: keys('win+n'), look: 'bell' + count, body: () => [icon('bell'), ...(count ? [h('small', {}, count)] : [])] }],
-    ['gear', plain('Ontos settings', () => act('settings', 'taskbar'), 'gear')]);
+    ['gear', plain('algae settings', () => act('settings', 'taskbar'), 'gear')]);
 
   const wanted = list.map(([key, spec]) => item(key, spec));
   for (const [key, el] of nodes) if (!wanted.includes(el)) { el.remove(); nodes.delete(key); }
@@ -124,12 +124,12 @@ let sent = '';
 function report() {
   const rects = [dock, menu].filter((e) => e.offsetWidth).map((e) => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight }));
   const next = JSON.stringify(rects);
-  if (next !== sent) { sent = next; window.ontos.hits(rects); }
+  if (next !== sent) { sent = next; window.algae.hits(rects); }
 }
 new ResizeObserver(report).observe(dock);
 setInterval(report, 150);
-window.ontos.on('dockShown', (shown) => { document.body.classList.toggle('tucked', !shown); if (!shown) { closeMenu(); tip.style.display = 'none'; } });
-window.ontos.on('pointer', (over) => {
+window.algae.on('dockShown', (shown) => { document.body.classList.toggle('tucked', !shown); if (!shown) { closeMenu(); tip.style.display = 'none'; } });
+window.algae.on('pointer', (over) => {
   clearTimeout(leaveTimer);
   if (!over) leaveTimer = setTimeout(() => { closeMenu(); tip.style.display = 'none'; }, 600);
 });

@@ -4,22 +4,21 @@ Unicode true
 !endif
 !include "MUI2.nsh"
 !include "x64.nsh"
-Name "Ontos"
-OutFile "dist/Ontos-Setup.exe"
-InstallDir "$PROGRAMFILES64\Ontos"
+Name "algae"
+OutFile "dist/algae-Setup.exe"
+InstallDir "$PROGRAMFILES64\algae"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
 !define MUI_ICON "app/icon.ico"
 !define MUI_UNICON "app/icon.ico"
 !define ELECTRON_URL "https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip"
 !define ELECTRON_SHA256 "995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3"
-!define OLDDIR "$PROGRAMFILES64\Islet"
-!define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Ontos"
+!define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\algae"
 
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_RUN
-!define MUI_FINISHPAGE_RUN_TEXT "Start Ontos"
+!define MUI_FINISHPAGE_RUN_TEXT "Start algae"
 !define MUI_FINISHPAGE_RUN_FUNCTION Launch
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
@@ -28,16 +27,21 @@ SetCompressor /SOLID lzma
 
 ; Start through Explorer so the app does not inherit the installer's admin rights.
 Function Launch
-  Exec '"$WINDIR\explorer.exe" "$INSTDIR\Ontos.exe"'
+  Exec '"$WINDIR\explorer.exe" "$INSTDIR\algae.exe"'
 FunctionEnd
 
-!macro StopOld
-  nsExec::Exec 'taskkill /F /IM Islet.exe'
+; the app was called Islet, then Ontos
+!macro StopNamed NAME
+  nsExec::Exec 'taskkill /F /IM ${NAME}.exe'
   Sleep 1000
-  ${If} ${FileExists} "${OLDDIR}\resources\bin\IsletHelper.exe"
-    nsExec::Exec '"${OLDDIR}\resources\bin\IsletHelper.exe" restore'
+  ${If} ${FileExists} "$PROGRAMFILES64\${NAME}\resources\bin\${NAME}Helper.exe"
+    nsExec::Exec '"$PROGRAMFILES64\${NAME}\resources\bin\${NAME}Helper.exe" restore'
   ${EndIf}
-  nsExec::Exec 'taskkill /F /IM IsletHelper.exe'
+  nsExec::Exec 'taskkill /F /IM ${NAME}Helper.exe'
+!macroend
+!macro StopOld
+  !insertmacro StopNamed "Ontos"
+  !insertmacro StopNamed "Islet"
 !macroend
 
 ; only remove what was installed, never the whole folder
@@ -59,43 +63,61 @@ FunctionEnd
 
 !macro StopApp
   !insertmacro StopOld
-  nsExec::Exec 'taskkill /F /IM Ontos.exe'
+  nsExec::Exec 'taskkill /F /IM algae.exe'
   Sleep 1500
-  ${If} ${FileExists} "$INSTDIR\resources\bin\OntosHelper.exe"
-    nsExec::Exec '"$INSTDIR\resources\bin\OntosHelper.exe" restore'
+  ${If} ${FileExists} "$INSTDIR\resources\bin\algaeHelper.exe"
+    nsExec::Exec '"$INSTDIR\resources\bin\algaeHelper.exe" restore'
   ${EndIf}
-  nsExec::Exec 'taskkill /F /IM OntosHelper.exe'
+  nsExec::Exec 'taskkill /F /IM algaeHelper.exe'
   Sleep 500
 !macroend
 
-Section "Ontos (required)" SecApp
-  SectionIn RO
-  ${IfNot} ${RunningX64}
-    MessageBox MB_ICONSTOP "Ontos needs 64-bit Windows."
-    Abort
-  ${EndIf}
-  ; the app used to be called Islet: take over its runtime so nothing needs downloading again
-  ${IfNot} ${FileExists} "$INSTDIR\Ontos.exe"
-  ${AndIf} ${FileExists} "${OLDDIR}\Islet.exe"
-  ${AndIf} ${FileExists} "${OLDDIR}\version"
-    FileOpen $2 "${OLDDIR}\version" r
+!macro TakeOver NAME
+  ${IfNot} ${FileExists} "$INSTDIR\algae.exe"
+  ${AndIf} ${FileExists} "$PROGRAMFILES64\${NAME}\${NAME}.exe"
+  ${AndIf} ${FileExists} "$PROGRAMFILES64\${NAME}\version"
+    FileOpen $2 "$PROGRAMFILES64\${NAME}\version" r
     FileRead $2 $1
     FileClose $2
     ${If} $1 == "45.8.2"
       !insertmacro StopApp
       CreateDirectory "$INSTDIR"
-      CopyFiles /SILENT "${OLDDIR}\*.*" "$INSTDIR"
-      Rename "$INSTDIR\Islet.exe" "$INSTDIR\Ontos.exe"
+      CopyFiles /SILENT "$PROGRAMFILES64\${NAME}\*.*" "$INSTDIR"
+      Rename "$INSTDIR\${NAME}.exe" "$INSTDIR\algae.exe"
       RMDir /r "$INSTDIR\resources"
-      ${If} ${FileExists} "$INSTDIR\Ontos.exe"
+      ${If} ${FileExists} "$INSTDIR\algae.exe"
       ${AndIf} ${FileExists} "$INSTDIR\version"
         Goto payload
       ${EndIf}
     ${EndIf}
   ${EndIf}
+!macroend
+
+!macro Forget NAME
+  ReadRegStr $3 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${NAME}"
+  ${If} $3 != ""
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "algae" '"$INSTDIR\algae.exe"'
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${NAME}"
+  ${EndIf}
+  Delete "$SMPROGRAMS\${NAME}.lnk"
+  Delete "$DESKTOP\${NAME}.lnk"
+  SetRegView 64
+  DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${NAME}"
+  !insertmacro RemoveFiles "$PROGRAMFILES64\${NAME}" "${NAME}.exe"
+!macroend
+
+Section "algae (required)" SecApp
+  SectionIn RO
+  ${IfNot} ${RunningX64}
+    MessageBox MB_ICONSTOP "algae needs 64-bit Windows."
+    Abort
+  ${EndIf}
+  ; installed under an earlier name: take over its runtime so nothing needs downloading again
+  !insertmacro TakeOver "Ontos"
+  !insertmacro TakeOver "Islet"
   ; updating an existing install: the runtime is already there, so nothing needs downloading
   StrCpy $1 ""
-  ${If} ${FileExists} "$INSTDIR\Ontos.exe"
+  ${If} ${FileExists} "$INSTDIR\algae.exe"
   ${AndIf} ${FileExists} "$INSTDIR\version"
     FileOpen $2 "$INSTDIR\version" r
     FileRead $2 $1
@@ -109,7 +131,7 @@ Section "Ontos (required)" SecApp
 
   ; download and verify before touching anything, so a failure leaves the PC as it was
   InitPluginsDir
-  System::Call 'Kernel32::SetEnvironmentVariable(t "ONTOS_ZIP", t "$PLUGINSDIR\electron.zip")'
+  System::Call 'Kernel32::SetEnvironmentVariable(t "ALGAE_ZIP", t "$PLUGINSDIR\electron.zip")'
   DetailPrint "Downloading the app runtime from GitHub (about 160 MB)..."
   StrCpy $0 1
   ExecWait '"$WINDIR\Sysnative\curl.exe" --location --fail --retry 3 --progress-bar --output "$PLUGINSDIR\electron.zip" "${ELECTRON_URL}"' $0
@@ -118,7 +140,7 @@ Section "Ontos (required)" SecApp
     Abort
   ${EndIf}
   DetailPrint "Checking the download..."
-  nsExec::Exec `"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command "if ((Get-FileHash -LiteralPath $$env:ONTOS_ZIP -Algorithm SHA256).Hash -ne '${ELECTRON_SHA256}') { exit 1 }"`
+  nsExec::Exec `"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command "if ((Get-FileHash -LiteralPath $$env:ALGAE_ZIP -Algorithm SHA256).Hash -ne '${ELECTRON_SHA256}') { exit 1 }"`
   Pop $0
   ${If} $0 != 0
     MessageBox MB_ICONSTOP "The downloaded file did not match the expected checksum, so setup stopped." /SD IDOK
@@ -136,35 +158,28 @@ Section "Ontos (required)" SecApp
     Abort
   ${EndIf}
   Delete "$INSTDIR\resources\default_app.asar"
-  Delete "$INSTDIR\Ontos.exe"
-  Rename "$INSTDIR\electron.exe" "$INSTDIR\Ontos.exe"
+  Delete "$INSTDIR\algae.exe"
+  Rename "$INSTDIR\electron.exe" "$INSTDIR\algae.exe"
   payload:
   SetOutPath "$INSTDIR"
   File /r "dist/payload/*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  CreateShortcut "$SMPROGRAMS\Ontos.lnk" "$INSTDIR\Ontos.exe" "" "$INSTDIR\resources\app\icon.ico"
+  CreateShortcut "$SMPROGRAMS\algae.lnk" "$INSTDIR\algae.exe" "" "$INSTDIR\resources\app\icon.ico"
   SetRegView 64
-  WriteRegStr HKLM "${UNKEY}" "DisplayName" "Ontos"
+  WriteRegStr HKLM "${UNKEY}" "DisplayName" "algae"
   WriteRegStr HKLM "${UNKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKLM "${UNKEY}" "DisplayIcon" "$INSTDIR\resources\app\icon.ico"
   WriteRegStr HKLM "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKLM "${UNKEY}" "NoModify" 1
   WriteRegDWORD HKLM "${UNKEY}" "NoRepair" 1
 
-  ; remove the old Islet install (settings are copied over by the app on first start)
-  ReadRegStr $3 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Islet"
-  ${If} $3 != ""
-    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Ontos" '"$INSTDIR\Ontos.exe"'
-    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Islet"
-  ${EndIf}
-  Delete "$SMPROGRAMS\Islet.lnk"
-  Delete "$DESKTOP\Islet.lnk"
-  DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Islet"
-  !insertmacro RemoveFiles "${OLDDIR}" "Islet.exe"
+  ; remove installs under earlier names (settings are copied over by the app on first start)
+  !insertmacro Forget "Ontos"
+  !insertmacro Forget "Islet"
 SectionEnd
 
 Section "Desktop shortcut" SecDesk
-  CreateShortcut "$DESKTOP\Ontos.lnk" "$INSTDIR\Ontos.exe" "" "$INSTDIR\resources\app\icon.ico"
+  CreateShortcut "$DESKTOP\algae.lnk" "$INSTDIR\algae.exe" "" "$INSTDIR\resources\app\icon.ico"
 SectionEnd
 
 Section "FPS counter permission (adds you to Performance Log Users)" SecFps
@@ -173,10 +188,10 @@ SectionEnd
 
 Section "Uninstall"
   !insertmacro StopApp
-  Delete "$SMPROGRAMS\Ontos.lnk"
-  Delete "$DESKTOP\Ontos.lnk"
-  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Ontos"
+  Delete "$SMPROGRAMS\algae.lnk"
+  Delete "$DESKTOP\algae.lnk"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "algae"
   SetRegView 64
   DeleteRegKey HKLM "${UNKEY}"
-  !insertmacro RemoveFiles "$INSTDIR" "Ontos.exe"
+  !insertmacro RemoveFiles "$INSTDIR" "algae.exe"
 SectionEnd

@@ -1,18 +1,18 @@
-# Ontos
+# algae
 
 An island, taskbar and live wallpaper for Windows 11, and an island and live wallpaper for Android.
 
-![Ontos on Windows 11 and Android](docs/media/ontos-hero.png)
+![algae on Windows 11 and Android](docs/media/algae-hero.png)
 
-**[Watch the demo video](docs/media/ontos-demo.mp4)** 
+**[Watch the demo video](docs/media/algae-demo.mp4)** 
 
 The pictures and video show the app's own interface on a simulated desktop and phone, with made-up songs and apps.
 
 ## Windows
 
-![Ontos on Windows 11](docs/media/ontos-windows.gif)
+![algae on Windows 11](docs/media/algae-windows.gif)
 
-![Windows screenshots: music, quick controls and themes](docs/media/ontos-windows-screens.png)
+![Windows screenshots: music, quick controls and themes](docs/media/algae-windows-screens.png)
 
 - Island at the top of the screen: media, notifications, file shelf, clipboard, quick controls, phone link and more
 - Volume and brightness shown in the island
@@ -24,14 +24,14 @@ The pictures and video show the app's own interface on a simulated desktop and p
 
 ## Install
 
-1. Open **Releases** on the right of this page and download `Ontos-Setup.exe`.
+1. Open **Releases** on the right of this page and download `algae-Setup.exe`.
 2. Run it. It is not code-signed, so Windows SmartScreen may warn you: choose **More info**, then **Run anyway**.
 
 Setup needs administrator rights and downloads the app runtime (about 160 MB) on first install.
 
 ## What it changes on your PC
 
-- Can hide the Windows taskbar while its own is on. `Ontos` restores it when you quit; so does uninstalling.
+- Can hide the Windows taskbar while its own is on. `algae` restores it when you quit; so does uninstalling.
 - With frosted glass on, makes other apps' windows see-through and switches on Windows Transparency effects.
 - The optional FPS counter adds your account to the Performance Log Users group.
 - Asks GitHub for new versions a few times a day (can be turned off in Settings, About).
@@ -40,22 +40,22 @@ Uninstall it from Windows Settings, Apps.
 
 ## Android
 
-<p align="center"><img src="docs/media/ontos-android.gif" width="300" alt="Ontos on Android"></p>
+<p align="center"><img src="docs/media/algae-android.gif" width="300" alt="algae on Android"></p>
 
-![Android screenshots: music, quick controls, candy glass, recording and settings](docs/media/ontos-android-screens.png)
+![Android screenshots: music, quick controls, candy glass, recording and settings](docs/media/algae-android-screens.png)
 
 Android 8 or newer. The island has music controls, notifications and reminders, volume and brightness,
 quick controls, screen recording, an app launcher, a timer and copied text, with themes and your own video or
 picture as a live wallpaper. There is no taskbar.
 
-1. Open **Releases** and download `Ontos.apk` on your phone, then open it. Android asks you to allow installing from your browser.
-2. Open Ontos and go through **Set up**. The island needs **Ontos island** turned on under Accessibility.
-3. If a switch is greyed out, open App info for Ontos, tap the menu at the top and choose **Allow restricted settings**.
+1. Open **Releases** and download `algae.apk` on your phone, then open it. Android asks you to allow installing from your browser.
+2. Open algae and go through **Set up**. The island needs **algae island** turned on under Accessibility.
+3. If a switch is greyed out, open App info for algae, tap the menu at the top and choose **Allow restricted settings**.
 
 Accessibility is used to draw the island above the status bar and to show the volume keys in it.
 With a glass theme it also takes a picture
 of the area behind the island as it opens, only to blur it; the picture stays in memory and is never saved or sent.
-Ontos goes online only to check GitHub for new versions and download them.
+algae goes online only to check GitHub for new versions and download them.
 
 ## Releasing a new version
 

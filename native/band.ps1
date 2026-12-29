@@ -1,4 +1,4 @@
-# Ontos top band: an invisible Windows app bar, so maximized windows stay below the island.
+# algae top band: an invisible Windows app bar, so maximized windows stay below the island.
 # Runs in Windows PowerShell 5.1, separate from the other helpers so nothing else can take it down.
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
@@ -11,7 +11,7 @@ try {
   Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
-public static class OntosBar {
+public static class algaeBar {
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
   [StructLayout(LayoutKind.Sequential)] public struct APPBARDATA { public int cbSize; public IntPtr hWnd; public uint msg; public uint edge; public RECT rc; public IntPtr lParam; }
   [DllImport("shell32.dll")] static extern IntPtr SHAppBarMessage(uint m, ref APPBARDATA d);
@@ -42,23 +42,23 @@ public static class OntosBar {
   }
 }
 '@
-  $null = [OntosBar]::SetProcessDPIAware()
+  $null = [algaeBar]::SetProcessDPIAware()
   $bars = @{}
   foreach ($edge in 'top', 'bottom') {
     $form = New-Object System.Windows.Forms.Form
     $form.FormBorderStyle = 'None'; $form.ShowInTaskbar = $false; $form.StartPosition = 'Manual'; $form.Opacity = 0
-    [OntosBar]::Prepare($form.Handle)
+    [algaeBar]::Prepare($form.Handle)
     $bars[$edge] = @{ form = $form; handle = $form.Handle; wanted = 0; reserved = 0; retries = 0 }
   }
   function Settle { for ($i = 0; $i -lt 5; $i++) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 100 } }
   function Set-Bar($edge, $height) {
     $bar = $bars[$edge]; $low = $edge -eq 'bottom'; $bar.wanted = $height; $bar.retries = 0
-    if ($height -le 0) { if ($bar.reserved) { [OntosBar]::Remove($bar.handle); $bar.reserved = 0; Settle } }
-    elseif ($height -ne $bar.reserved -or [OntosBar]::Gap($low) -ne $height) {
-      [OntosBar]::Reserve($bar.handle, $height, $low); $bar.reserved = $height; Settle
+    if ($height -le 0) { if ($bar.reserved) { [algaeBar]::Remove($bar.handle); $bar.reserved = 0; Settle } }
+    elseif ($height -ne $bar.reserved -or [algaeBar]::Gap($low) -ne $height) {
+      [algaeBar]::Reserve($bar.handle, $height, $low); $bar.reserved = $height; Settle
     }
   }
-  function Report { Send 'band' @{ wanted = $bars.top.wanted; top = [OntosBar]::Gap($false); wantedBottom = $bars.bottom.wanted; bottom = [OntosBar]::Gap($true) } }
+  function Report { Send 'band' @{ wanted = $bars.top.wanted; top = [algaeBar]::Gap($false); wantedBottom = $bars.bottom.wanted; bottom = [algaeBar]::Gap($true) } }
 
   $tick = 0
   $stdin = New-Object System.IO.StreamReader([Console]::OpenStandardInput())
@@ -81,16 +81,16 @@ public static class OntosBar {
       $tick = 0
       foreach ($edge in 'top', 'bottom') {
         $bar = $bars[$edge]
-        if ($bar.wanted -gt 0 -and [OntosBar]::Gap($edge -eq 'bottom') -ne $bar.wanted -and $bar.retries -lt 5) {
+        if ($bar.wanted -gt 0 -and [algaeBar]::Gap($edge -eq 'bottom') -ne $bar.wanted -and $bar.retries -lt 5) {
           $bar.retries++
-          [OntosBar]::Reserve($bar.handle, $bar.wanted, ($edge -eq 'bottom')); Settle
+          [algaeBar]::Reserve($bar.handle, $bar.wanted, ($edge -eq 'bottom')); Settle
           Report
         }
       }
     }
     Start-Sleep -Milliseconds 200
   }
-  foreach ($edge in 'top', 'bottom') { [OntosBar]::Remove($bars[$edge].handle) }
+  foreach ($edge in 'top', 'bottom') { [algaeBar]::Remove($bars[$edge].handle) }
 } catch {
   Send 'log' "band: $($_.Exception.Message)"
   exit 1

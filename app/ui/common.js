@@ -1,8 +1,8 @@
-/* Shared by every Ontos window. */
+/* Shared by every algae window. */
 const S = {};
 let DISPLAY = { x: 0, y: 0, width: 1920, height: 1080 };
 const listeners = [];
-const act = (name, ...args) => window.ontos.act(name, ...args);
+const act = (name, ...args) => window.algae.act(name, ...args);
 const helper = (cmd, args) => act('helper', cmd, args);
 
 // Tiny DOM builder. Text always goes through textContent, never innerHTML.
@@ -112,8 +112,8 @@ function applyLook() {
 
 async function connect(onChange) {
   if (onChange) listeners.push(onChange);
-  window.ontos.on('state', (patch) => { Object.assign(S, patch); if (patch.settings || 'accent' in patch) applyLook(); for (const fn of listeners) fn(Object.keys(patch)); });
-  const init = await window.ontos.init();
+  window.algae.on('state', (patch) => { Object.assign(S, patch); if (patch.settings || 'accent' in patch) applyLook(); for (const fn of listeners) fn(Object.keys(patch)); });
+  const init = await window.algae.init();
   DISPLAY = init.display; Object.assign(S, init.state); applyLook();
   for (const fn of listeners) fn(Object.keys(init.state));
 }
@@ -123,7 +123,7 @@ function passThrough() {
   let over = false;
   const check = (e) => {
     const now = Boolean(document.elementFromPoint(e.clientX, e.clientY)?.closest('.hit'));
-    if (now !== over) { over = now; window.ontos.mouse(over); }
+    if (now !== over) { over = now; window.algae.mouse(over); }
   };
   addEventListener('mousemove', check);
   addEventListener('dragover', check);
@@ -146,7 +146,7 @@ function glass() {
   function stop() { clearTimeout(timer); stream?.getTracks().forEach((t) => t.stop()); stream = null; if (video) video.srcObject = null; origin = null; }
   function draw() {
     if (!stream || !video.videoWidth) return;
-    if (!origin || ticks++ % 60 === 0) origin = window.ontos.bounds();
+    if (!origin || ticks++ % 60 === 0) origin = window.algae.bounds();
     const kx = video.videoWidth / DISPLAY.width, ky = video.videoHeight / DISPLAY.height, edge = S.settings.theme === 'acrylic' ? 56 : 24;
     for (const back of document.querySelectorAll('.surface>.backdrop')) {
       const r = back.getBoundingClientRect();
@@ -190,8 +190,8 @@ function glass() {
     movingUntil = performance.now() + 500;
     if (!moving) { moving = true; requestAnimationFrame(follow); }
   });
-  window.ontos.on('recapture', () => { stop(); sync(); });
-  window.ontos.on('dockShown', () => setTimeout(sync, 0));
+  window.algae.on('recapture', () => { stop(); sync(); });
+  window.algae.on('dockShown', () => setTimeout(sync, 0));
   listeners.push((keys) => { if (['settings', 'foreground', 'onBattery'].some((k) => keys.includes(k))) sync(); });
   setInterval(sync, 1000);
 }

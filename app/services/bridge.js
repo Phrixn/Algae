@@ -31,7 +31,7 @@ function lineProcess(file, args, onMessage, { detached = false, onRestart, log =
 }
 
 // detached: the helper must outlive a quit or crash long enough to put the taskbar back
-const startHelper = (onMessage, onRestart, log) => lineProcess(path.join(binDir(), 'OntosHelper.exe'), [], onMessage, { detached: true, onRestart, log });
+const startHelper = (onMessage, onRestart, log) => lineProcess(path.join(binDir(), 'algaeHelper.exe'), [], onMessage, { detached: true, onRestart, log });
 const script = (name) => ['-NoProfile', '-NoLogo', '-NonInteractive', '-Sta', '-ExecutionPolicy', 'Bypass', '-File', path.join(binDir(), name)];
 const startMedia = (onMessage, log) => lineProcess('powershell.exe', script('media.ps1'), onMessage, { log });
 const startBand = (onMessage, onRestart, log) => lineProcess('powershell.exe', script('band.ps1'), onMessage, { onRestart, log });
@@ -48,7 +48,7 @@ function fpsMeter(onFps) {
       if (!target) return;
       pid = target;
       child = spawn(path.join(binDir(), 'PresentMon.exe'),
-        ['--process_id', String(target), '--output_stdout', '--stop_existing_session', '--v1_metrics', '--session_name', 'OntosFps'],
+        ['--process_id', String(target), '--output_stdout', '--stop_existing_session', '--v1_metrics', '--session_name', 'algaeFps'],
         { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
       child.on('error', () => onFps(null));
       let column = -1, frames = [], last = Date.now();

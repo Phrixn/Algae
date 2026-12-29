@@ -1,5 +1,5 @@
 # Builds the Android app. With the signing secrets set, a version tag (or "Run workflow")
-# attaches Ontos.apk to that release; without them it only checks that the app compiles.
+# attaches algae.apk to that release; without them it only checks that the app compiles.
 name: Android
 on:
   push:
@@ -30,9 +30,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ ! -f dist/Ontos.apk ]; then
+          if [ ! -f dist/algae.apk ]; then
             echo "::error::Add the ONTOS_KEYSTORE and ONTOS_KEYSTORE_PASSWORD secrets, then run this again."
             exit 1
           fi
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Ontos ${TAG#v}" --generate-notes || true
-          gh release upload "$TAG" dist/Ontos.apk --clobber
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "algae ${TAG#v}" --generate-notes || true
+          gh release upload "$TAG" dist/algae.apk --clobber

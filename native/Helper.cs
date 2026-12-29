@@ -1,4 +1,4 @@
-// Ontos native helper: JSON lines on stdin/stdout. Built for .NET Framework 4.x (ships with Windows 11).
+// algae native helper: JSON lines on stdin/stdout. Built for .NET Framework 4.x (ships with Windows 11).
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -251,7 +251,7 @@ static class Program {
   // is made slightly transparent, with a blurred window of ours behind it (Frost.cs). Every window touched is remembered so it can be made solid again.
   static bool glassOn; static string glassStyle = "frost"; static uint glassTint = 0x30202020; static int glassAlpha = 230; static string[] glassSkip = new string[0];
   static readonly Dictionary<IntPtr, int> glazed = new Dictionary<IntPtr, int>(); // window -> alpha applied
-  static string GlassFile() { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ontos-glass.state"); }
+  static string GlassFile() { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "algae-glass.state"); }
   static void Solid(IntPtr h) {
     if (!N.IsWindow(h)) return;
     N.SetLayeredWindowAttributes(h, 0, 255, 2);
@@ -270,7 +270,7 @@ static class Program {
     if (glassOn) N.EnumWindows((h, l) => {
       string title; if (!AppWindow(h, out title)) return true;
       uint pid; var name = Path.GetFileName(ExeOf(h, out pid)).ToLowerInvariant();
-      if (name == "" || (name.StartsWith("ontos") && title != "Ontos settings") || Array.IndexOf(glassSkip, name) >= 0 || Fullscreen(h)) return true;
+      if (name == "" || (name.StartsWith("algae") && title != "algae settings") || Array.IndexOf(glassSkip, name) >= 0 || Fullscreen(h)) return true;
       int ex = N.GetWindowLong(h, -20), had; bool ours = glazed.TryGetValue(h, out had), layered = (ex & 0x80000) != 0;
       if (!ours && layered) return true; // the app manages its own transparency: leave it alone
       keep[h] = true;
@@ -338,7 +338,7 @@ static class Program {
     bool full = false, max = false; uint pid; var exe = ExeOf(h, out pid);
     var name = Path.GetFileName(exe).ToLowerInvariant();
     // Start, Search, Task View and other shell pop-ups can cover the screen: they must not hide the taskbar
-    bool shell = Array.IndexOf(ShellClasses, cls) >= 0 || Array.IndexOf(ShellApps, name) >= 0 || name.StartsWith("ontos");
+    bool shell = Array.IndexOf(ShellClasses, cls) >= 0 || Array.IndexOf(ShellApps, name) >= 0 || name.StartsWith("algae");
     if (h != IntPtr.Zero && !shell) {
       N.RECT r; N.GetWindowRect(h, out r); var mi = new N.MONITORINFO(); mi.cbSize = Marshal.SizeOf(mi);
       N.GetMonitorInfo(N.MonitorFromWindow(h, 2), ref mi);
@@ -363,7 +363,7 @@ static class Program {
     var h = IntPtr.Zero;
     while ((h = N.FindWindowEx(IntPtr.Zero, h, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero) yield return h;
   }
-  static string StateFile() { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ontos-taskbar.state"); }
+  static string StateFile() { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "algae-taskbar.state"); }
   static void BarState(int state) {
     var d = new N.APPBARDATA(); d.cbSize = Marshal.SizeOf(d); d.hWnd = N.FindWindow("Shell_TrayWnd", null); d.lParam = (IntPtr)state; N.SHAppBarMessage(10, ref d);
   }

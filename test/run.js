@@ -2,7 +2,7 @@
 const Module = require('module'), path = require('path'), fs = require('fs');
 const { app, BrowserWindow } = require('electron');
 const out = '/tmp/shots'; fs.mkdirSync(out, { recursive: true });
-app.setPath('userData', fs.mkdtempSync('/tmp/ontos-ud-'));
+app.setPath('userData', fs.mkdtempSync('/tmp/algae-ud-'));
 const sent = [];
 // a wallpaper of the person's own, so the wallpaper window has something to show
 const wallFile = path.join(app.getPath('userData'), 'wall.png');
@@ -27,13 +27,13 @@ app.on('web-contents-created', (e, wc) => wc.on('console-message', (ev) => { if 
 const origErr = console.error; console.error = (...a) => { errors.push('main: ' + a.join(' ')); origErr(...a); };
 process.on('unhandledRejection', (e) => errors.push('main rejection: ' + e.stack));
 // a pretend GitHub with one newer release
-require('../app/package.json').ontosRepo = 'me/ontos';
+require('../app/package.json').algaeRepo = 'me/algae';
 const installer = Buffer.from('pretend installer');
 const { net, shell } = require('electron');
 const realFetch = net.fetch.bind(net), opened = [];
 net.fetch = async (url, options) => {
-  if (String(url).startsWith('https://api.github.com/repos/me/ontos/')) return new Response(JSON.stringify({ tag_name: 'v9.1.0', assets: [{ name: 'Ontos-Setup.exe', size: installer.length, digest: 'sha256:' + require('crypto').createHash('sha256').update(installer).digest('hex'), browser_download_url: 'https://github.com/me/ontos/releases/download/v9.1.0/Ontos-Setup.exe' }] }));
-  if (String(url).startsWith('https://github.com/me/ontos/')) return new Response(installer);
+  if (String(url).startsWith('https://api.github.com/repos/me/algae/')) return new Response(JSON.stringify({ tag_name: 'v9.1.0', assets: [{ name: 'algae-Setup.exe', size: installer.length, digest: 'sha256:' + require('crypto').createHash('sha256').update(installer).digest('hex'), browser_download_url: 'https://github.com/me/algae/releases/download/v9.1.0/algae-Setup.exe' }] }));
+  if (String(url).startsWith('https://github.com/me/algae/')) return new Response(installer);
   return realFetch(url, options);
 };
 shell.openPath = async (file) => { opened.push(file); return ''; };
@@ -167,7 +167,7 @@ app.whenReady().then(async () => {
   await js('island', `act('clipPin', S.clips[0].key)`); await js('island', `act('clipDelete')`); await wait(400);
   errors.push('info: after clear ' + (await js('island', 'S.clips.length')));
   await js('island', `act('screenshot')`); await wait(2000);
-  errors.push('info: screenshots ' + JSON.stringify(fs.readdirSync(app.getPath('pictures') + '/Ontos')));
+  errors.push('info: screenshots ' + JSON.stringify(fs.readdirSync(app.getPath('pictures') + '/algae')));
   errors.push('info: reminder stored ' + (await js('island', 'S.reminders.length')));
   await js('island', `act('update', { wallpaper: ${JSON.stringify(wallFile)} }); setOpen(true); select('controls')`); await wait(1500); await shot('island', '02-controls'); await shot('wallpaper', '05-wallpaper');
   await js('island', `setOpen(false); act('update', { theme: 'glass', dock: true })`); await wait(2000); await shot('dock', '04-dock');
@@ -175,7 +175,7 @@ app.whenReady().then(async () => {
   errors.push('info: band ' + JSON.stringify(sent.filter((m) => m.cmd === 'band').slice(-1)));
   emitMedia('media', { title: 'Broken art', artist: 'x', playing: false, position: 1, duration: 10, art: 'data:image/png;base64,' });
   await js('island', `setOpen(true); select('music')`); await wait(900); await shot('island', '09-noart');
-  errors.push('info: log ' + fs.readFileSync(app.getPath('userData') + '/ontos.log', 'utf8').trim().split('\n').pop().slice(25));
+  errors.push('info: log ' + fs.readFileSync(app.getPath('userData') + '/algae.log', 'utf8').trim().split('\n').pop().slice(25));
   errors.push('info: helper commands ' + [...new Set(sent.map((m) => m.cmd))].join(','));
   console.log(errors.join('\n'));
   app.exit(0);
