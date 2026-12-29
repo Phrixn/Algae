@@ -69,7 +69,7 @@ To build yourself on Linux: install `mono-mcs mono-devel mono-utils nsis nodejs 
 
 ## Contributors
 
-Made by [Ico](https://github.com/Phrixn) together with [Claude](https://claude.ai) (Anthropic).
+Made by [ezio](https://github.com/Phrixn) together with [Claude](https://claude.ai) (Anthropic).
 
 ## Licence
 
