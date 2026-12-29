@@ -18,6 +18,7 @@ The pictures and video show the app's own interface on a simulated desktop and p
 - Volume and brightness shown in the island
 - Floating taskbar with fixed icon positions, media buttons and battery level
 - Glass themes, with optional frosted glass behind other apps
+- Accent colour that follows your wallpaper, on Windows and Android
 - Your own video or picture as a live wallpaper, game stats and FPS strip, mic mute and OBS status
 - Tells you when a new version is out
 

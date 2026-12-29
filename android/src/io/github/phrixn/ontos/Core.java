@@ -1,5 +1,6 @@
 package io.github.phrixn.ontos;
 
+import android.app.ActivityManager;
 import android.content.*;
 import android.content.pm.ResolveInfo;
 import android.graphics.*;
@@ -28,10 +29,11 @@ final class Core {
     JSONObject settings = new JSONObject();
     try {
       settings.put("theme", "black").put("corners", 100).put("textScale", 100).put("motion", "fluid").put("island", true)
-        .put("top", 4).put("hideLandscape", true).put("volumeInIsland", true).put("noteToasts", true).put("checkUpdates", true).put("recordMic", false);
+        .put("top", 4).put("hideLandscape", true).put("volumeInIsland", true).put("noteToasts", true).put("checkUpdates", true).put("recordMic", false)
+        .put("wallAccent", true);
       JSONObject saved = new JSONObject(prefs().getString("settings", "{}"));
       for (Iterator<String> keys = saved.keys(); keys.hasNext(); ) { String k = keys.next(); settings.put(k, saved.get(k)); }
-      state.put("settings", settings).put("notifications", new JSONArray()).put("version", version()).put("updateStatus", "").put("recording", 0).put("wall", wall());
+      state.put("settings", settings).put("notifications", new JSONArray()).put("version", version()).put("updateStatus", "").put("recording", 0).put("wall", wall()).put("lite", lite()).put("accent", "");
     } catch (JSONException e) { throw new IllegalStateException(e); }
     try {
       CameraManager cameras = (CameraManager) app.getSystemService(Context.CAMERA_SERVICE);
@@ -39,7 +41,15 @@ final class Core {
         @Override public void onTorchModeChanged(String id, boolean on) { torch = on; system(); }
       }, main);
     } catch (RuntimeException ignored) { }
+    if (Build.VERSION.SDK_INT >= 27) Accent.watch(app);
     return app;
+  }
+  /** A small phone: the same things are shown, drawn with less work. */
+  static boolean lite() {
+    ActivityManager manager = (ActivityManager) app.getSystemService(Context.ACTIVITY_SERVICE);
+    ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
+    manager.getMemoryInfo(memory);
+    return manager.isLowRamDevice() || memory.totalMem < 4_500_000_000L;
   }
   /** What kind of wallpaper file has been chosen, or "" for none. */
   static String wall() {
@@ -56,7 +66,10 @@ final class Core {
   static void set(final String key, final Object value) {
     main.post(() -> {
       try {
-        state.put(key, value == null ? JSONObject.NULL : value);
+        Object next = value == null ? JSONObject.NULL : value;
+        // the phone reports the same thing over and over: the pages only hear about changes
+        if (!"settings".equals(key) && String.valueOf(next).equals(String.valueOf(state.opt(key)))) return;
+        state.put(key, next);
         JSONObject patch = new JSONObject().put(key, state.get(key));
         for (Panel p : pages) p.send("state", patch);
       } catch (JSONException ignored) { }

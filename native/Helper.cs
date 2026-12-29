@@ -60,6 +60,7 @@ static class N {
   [DllImport("user32", EntryPoint = "SystemParametersInfo", CharSet = CharSet.Unicode)] public static extern bool SetWallpaper(uint a, uint p, string v, uint f);
   [DllImport("user32")] public static extern int GetSystemMetrics(int i);
   [DllImport("user32")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32")] public static extern uint GetClipboardSequenceNumber();
   [DllImport("shell32")] public static extern IntPtr SHAppBarMessage(uint m, ref APPBARDATA d);
   [DllImport("dwmapi")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int s);
   [DllImport("kernel32")] public static extern bool GlobalMemoryStatusEx([In, Out] MEMSTAT m);
@@ -126,9 +127,17 @@ static class Program {
   static bool taskbarHidden; static int savedBarState;
   static readonly Dictionary<IntPtr, N.RECT> walls = new Dictionary<IntPtr, N.RECT>(); // window -> screen area it must cover
 
+  static readonly Dictionary<string, string> lastSent = new Dictionary<string, string>();
   internal static void Emit(string type, object data) {
     var o = new Dictionary<string, object> { { "type", type }, { "data", data } };
-    lock (OutLock) { try { Output.WriteLine(Json.Serialize(o)); Output.Flush(); } catch (IOException) { } } // app gone: carry on and restore
+    lock (OutLock) {
+      try {
+        var line = Json.Serialize(o);
+        // these are polled: say nothing when nothing changed
+        if (type == "audio" || type == "foreground" || type == "windows") { string was; if (lastSent.TryGetValue(type, out was) && was == line) return; lastSent[type] = line; }
+        Output.WriteLine(line); Output.Flush();
+      } catch (IOException) { } // app gone: carry on and restore
+    }
   }
 
   // ---- audio ----
@@ -143,9 +152,14 @@ static class Program {
     float v; bool m;
     var spk = Endpoint(0, 1); if (spk != null) { spk.GetMasterVolumeLevelScalar(out v); spk.GetMute(out m); r["volume"] = (int)Math.Round(v * 100); r["muted"] = m; }
     var mic = Endpoint(1, 2); if (mic != null) { mic.GetMute(out m); r["micMuted"] = m; }
-    r["micInUse"] = MicInUse();
+    // walking the registry is the slow part: every couple of seconds is enough for a call timer
+    if ((DateTime.UtcNow - micAsked).TotalMilliseconds > 1800) { micAsked = DateTime.UtcNow; micBusy = MicInUse(); }
+    r["micInUse"] = micBusy;
+    r["device"] = DefaultOutput();
     return r;
   }
+  static DateTime micAsked; static bool micBusy;
+  static string DefaultOutput() { IMMDevice d; string id = ""; if (Devs().GetDefaultAudioEndpoint(0, 1, out d) == 0) d.GetId(out id); return id; }
   static void SetMic(bool mute) {
     // mute every active capture device so no app can be left live
     IMMDeviceCollection c; if (Devs().EnumAudioEndpoints(1, 1, out c) != 0) return;
@@ -192,11 +206,16 @@ static class Program {
   }
 
   // ---- windows ----
+  static readonly Dictionary<uint, string> exes = new Dictionary<uint, string>(); static DateTime exesFrom = DateTime.UtcNow;
   static string ExeOf(IntPtr h, out uint pid) {
     N.GetWindowThreadProcessId(h, out pid);
+    // process ids get reused, so the list is only trusted for a little while
+    if ((DateTime.UtcNow - exesFrom).TotalSeconds > 20) { exes.Clear(); exesFrom = DateTime.UtcNow; }
+    string known; if (exes.TryGetValue(pid, out known)) return known;
     var p = N.OpenProcess(0x1000, false, pid); if (p == IntPtr.Zero) return "";
     var sb = new StringBuilder(1024); int len = 1024; var ok = N.QueryFullProcessImageName(p, 0, sb, ref len); N.CloseHandle(p);
-    return ok ? sb.ToString() : "";
+    var path = ok ? sb.ToString() : ""; if (ok) exes[pid] = path;
+    return path;
   }
   static string IconOf(string exe) {
     string v; if (Icons.TryGetValue(exe, out v)) return v;
@@ -312,10 +331,15 @@ static class Program {
     if (N.GetForegroundWindow() != h) N.SwitchToThisWindow(h, true);
     if (N.GetForegroundWindow() != h) Emit("log", "Windows did not let the app come to the front");
   }
+  static readonly string[] ShellClasses = { "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "XamlExplorerHostIslandWindow", "MultitaskingViewFrame", "ForegroundStaging", "TopLevelWindowForOverflowXamlIsland" };
+  static readonly string[] ShellApps = { "searchhost.exe", "searchapp.exe", "startmenuexperiencehost.exe", "shellexperiencehost.exe", "textinputhost.exe", "lockapp.exe" };
   static object Foreground() {
     var h = N.GetForegroundWindow(); var c = new StringBuilder(100); N.GetClassName(h, c, 100); var cls = c.ToString();
     bool full = false, max = false; uint pid; var exe = ExeOf(h, out pid);
-    if (h != IntPtr.Zero && cls != "Progman" && cls != "WorkerW" && cls != "Shell_TrayWnd") {
+    var name = Path.GetFileName(exe).ToLowerInvariant();
+    // Start, Search, Task View and other shell pop-ups can cover the screen: they must not hide the taskbar
+    bool shell = Array.IndexOf(ShellClasses, cls) >= 0 || Array.IndexOf(ShellApps, name) >= 0 || name.StartsWith("ontos");
+    if (h != IntPtr.Zero && !shell) {
       N.RECT r; N.GetWindowRect(h, out r); var mi = new N.MONITORINFO(); mi.cbSize = Marshal.SizeOf(mi);
       N.GetMonitorInfo(N.MonitorFromWindow(h, 2), ref mi);
       max = N.IsZoomed(h);
@@ -481,9 +505,12 @@ static class Program {
 
   // volume is checked many times a second so the island reacts as fast as the keys
   static string lastLevel;
+  static IAudioEndpointVolume watched; static DateTime watchedAt;
   static void WatchVolume() {
-    var e = Endpoint(0, 1); if (e == null) return;
-    float v; bool m; e.GetMasterVolumeLevelScalar(out v); e.GetMute(out m);
+    // looked up again every second or so, in case the default device changed
+    if (watched == null || (DateTime.UtcNow - watchedAt).TotalMilliseconds > 1200) { watched = Endpoint(0, 1); watchedAt = DateTime.UtcNow; }
+    var e = watched; if (e == null) return;
+    float v; bool m; if (e.GetMasterVolumeLevelScalar(out v) != 0) { watched = null; return; } e.GetMute(out m);
     var now = (int)Math.Round(v * 100) + (m ? "m" : "");
     if (now == lastLevel) {
       // at 0% or 100% the keys change nothing, but the island should still answer them
@@ -591,11 +618,11 @@ static class Program {
     var queue = new Queue<string>(); var eof = false; var signal = new AutoResetEvent(false);
     var reader = new Thread(() => { string line; while ((line = input.ReadLine()) != null) { lock (queue) queue.Enqueue(line); signal.Set(); } eof = true; signal.Set(); });
     reader.IsBackground = true; reader.Start();
-    var next = DateTime.UtcNow; int tick = 0;
+    var next = DateTime.UtcNow; int tick = 0; uint copied = 0;
     try { LoadGlazed(); WatchBrightness(); } catch (Exception ex) { Emit("error", ex.Message); }
     // A single thread does all COM and window work.
     while (!eof) {
-      signal.WaitOne(50);
+      signal.WaitOne(60);
       while (true) {
         string line = null; lock (queue) if (queue.Count > 0) line = queue.Dequeue();
         if (line == null) break;
@@ -606,6 +633,7 @@ static class Program {
         } catch (Exception ex) { Emit("error", ex.Message); }
       }
       try { Enforce(); WatchVolume(); HideOsd(); } catch (Exception ex) { Emit("error", ex.Message); }
+      var clip = N.GetClipboardSequenceNumber(); if (clip != copied) { copied = clip; Emit("clipboard", clip); }
       if (DateTime.UtcNow < next) continue;
       next = DateTime.UtcNow.AddMilliseconds(500); tick++;
       try {

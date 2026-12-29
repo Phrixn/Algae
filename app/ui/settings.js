@@ -3,7 +3,8 @@ let section = 'general';
 const set = (patch) => act('update', patch);
 
 const opt = (title, help, control) => h('div', { class: 'opt' }, h('div', {}, h('b', {}, title), help ? h('p', {}, help) : null), control);
-const toggle = (title, help, value, on) => opt(title, help, h('button', { class: 'switch', role: 'switch', 'aria-checked': String(Boolean(value)), 'aria-label': title, onclick: () => on(!value) }));
+// the knob moves at once, without waiting for the setting to come back
+const toggle = (title, help, value, on) => opt(title, help, h('button', { class: 'switch', role: 'switch', 'aria-checked': String(Boolean(value)), 'aria-label': title, onclick: (e) => { e.currentTarget.setAttribute('aria-checked', String(!value)); on(!value); } }));
 const flag = (key, title, help) => toggle(title, help, S.settings[key], (v) => set({ [key]: v }));
 const choice = (title, help, key, values) => opt(title, help, h('div', { class: 'seg' }, values.map(([v, label]) => h('button', { class: S.settings[key] === v ? 'on' : '', onclick: () => set({ [key]: v }) }, label))));
 const range = (title, help, key, min, max) => opt(title, help, h('div', { class: 'row' }, h('input', { type: 'range', min, max, value: S.settings[key], 'aria-label': title, onchange: (e) => set({ [key]: Number(e.target.value) }) }), h('span', {}, S.settings[key] + '%')));
@@ -39,6 +40,7 @@ const PAGES = {
       [['black', 'Black'], ['oled', 'Pure black'], ['graphite', 'Graphite'], ['glass', 'Glass'], ['acrylic', 'Acrylic'], ['rose', 'Rose'], ['lavender', 'Lavender'], ['peach', 'Peach'], ['sakura', 'Sakura'], ['candy', 'Candy glass']]),
     flag('glassApps', 'Glass on other apps', 'Frosted glass for app windows, with Glass, Acrylic or Candy glass. The whole window lets the frost through, text and video included. Full-screen windows stay solid. Turning this on also switches on Windows Transparency effects, so Quick settings and Start are blurred too.'),
     ...(S.settings.glassApps ? glassRows() : []),
+    flag('wallAccent', 'Accent colour from your wallpaper', 'Picks a colour from the wallpaper and follows it when you change it. Rose, Lavender, Peach and Sakura keep their own colour.'),
     range('Corners', 'From square to fully round.', 'corners', 0, 100),
     choice('Motion', 'Fluid follows the screen refresh rate. Battery saver turns animations down.', 'motion', [['fluid', 'Fluid'], ['balanced', 'Balanced'], ['saver', 'Battery saver']]),
     choice('Visualizer', null, 'visualizer', [['pixels', 'Pixels'], ['bars', 'Bars']]),
@@ -92,9 +94,10 @@ const PAGES = {
 
 function draw() {
   if (!S.settings) return;
-  nav.replaceChildren(...Object.entries(PAGES).map(([k, [name]]) => h('button', { class: k === section ? 'sel' : '', onclick: () => { section = k; draw(); page.scrollTop = 0; } }, name)));
-  const top = page.scrollTop;
-  page.replaceChildren(h('h1', {}, PAGES[section][0]), ...PAGES[section][1]());
+  paint(nav, ...Object.entries(PAGES).map(([k, [name]]) => h('button', { class: k === section ? 'sel' : '', onclick: () => { section = k; draw(); page.scrollTop = 0; } }, name)));
+  const top = page.scrollTop, content = [h('h1', {}, PAGES[section][0]), ...PAGES[section][1]()];
+  if (page.dataset.section === section) paint(page, ...content);
+  else { page.replaceChildren(...content); page.dataset.section = section; }
   page.scrollTop = top;
 }
 window.ontos.on('section', (s) => { if (PAGES[s]) { section = s; draw(); } });

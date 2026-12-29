@@ -10,7 +10,9 @@ import android.os.SystemClock;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import org.json.*;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Mirrors notifications into the island and controls whatever is playing. */
 public class NotesService extends NotificationListenerService {
@@ -18,11 +20,17 @@ public class NotesService extends NotificationListenerService {
   private MediaSessionManager sessions;
   private MediaController player;
   private final MediaController.Callback watch = new MediaController.Callback() {
-    @Override public void onMetadataChanged(MediaMetadata m) { publishMedia(); }
-    @Override public void onPlaybackStateChanged(PlaybackState s) { publishMedia(); }
+    @Override public void onMetadataChanged(MediaMetadata m) { mediaSoon(); }
+    @Override public void onPlaybackStateChanged(PlaybackState s) { mediaSoon(); }
     @Override public void onSessionDestroyed() { pick(active()); }
   };
   private final MediaSessionManager.OnActiveSessionsChangedListener changed = this::pick;
+  // players and downloads report many times a second: gather a moment, then publish once
+  private final Runnable media = this::publishMedia, notes = this::publishNotes;
+  private String coverOf = "", cover = "";
+  private final Map<String, String> names = new HashMap<>();
+  private void mediaSoon() { Core.main.removeCallbacks(media); Core.main.postDelayed(media, 120); }
+  private void notesSoon() { Core.main.removeCallbacks(notes); Core.main.postDelayed(notes, 350); }
 
   @Override public void onListenerConnected() {
     Core.init(this);
@@ -36,6 +44,8 @@ public class NotesService extends NotificationListenerService {
   @Override public void onListenerDisconnected() {
     if (sessions != null) sessions.removeOnActiveSessionsChangedListener(changed);
     live = null;
+    Core.main.removeCallbacks(media);
+    Core.main.removeCallbacks(notes);
   }
   private List<MediaController> active() {
     try { return sessions.getActiveSessions(new ComponentName(this, NotesService.class)); }
@@ -67,10 +77,23 @@ public class NotesService extends NotificationListenerService {
         .put("artist", text(m.getText(MediaMetadata.METADATA_KEY_ARTIST)))
         .put("playing", playing(player)).put("position", Math.max(0, position))
         .put("duration", Math.max(0, m.getLong(MediaMetadata.METADATA_KEY_DURATION) / 1000.0))
-        .put("art", art == null ? "" : Core.dataUrl(Bitmap.createScaledBitmap(art, 160, 160, true), Bitmap.CompressFormat.JPEG)));
+        .put("art", cover(m, art)));
     } catch (JSONException ignored) { }
   }
   private static String text(CharSequence c) { return c == null ? "" : c.toString(); }
+  // encoding the picture is the costly part, so it is done once per cover
+  private String cover(MediaMetadata m, Bitmap art) {
+    if (art == null) return "";
+    String key = text(m.getText(MediaMetadata.METADATA_KEY_TITLE)) + '|' + text(m.getText(MediaMetadata.METADATA_KEY_ARTIST)) + '|' + art.getWidth() + 'x' + art.getHeight();
+    try {
+      for (int i = 1; i <= 3; i++) key += "|" + art.getPixel(art.getWidth() * i / 4, art.getHeight() * i / 4);
+    } catch (RuntimeException ignored) { } // a picture kept on the graphics chip cannot be peeked at
+    if (!key.equals(coverOf)) {
+      coverOf = key;
+      cover = Core.dataUrl(Bitmap.createScaledBitmap(art, 160, 160, true), Bitmap.CompressFormat.JPEG);
+    }
+    return cover;
+  }
 
   static void media(String cmd, double value) {
     if (live == null || live.player == null) return;
@@ -86,8 +109,12 @@ public class NotesService extends NotificationListenerService {
     if (n.getPackageName().equals(getPackageName()) || n.isOngoing() || (x.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return null;
     String title = text(x.extras.getCharSequence(Notification.EXTRA_TITLE)), body = text(x.extras.getCharSequence(Notification.EXTRA_TEXT));
     if (title.isEmpty() && body.isEmpty()) return null;
-    String from = n.getPackageName();
-    try { from = getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(from, 0)).toString(); } catch (Exception ignored) { }
+    String from = names.get(n.getPackageName());
+    if (from == null) {
+      from = n.getPackageName();
+      try { from = getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(from, 0)).toString(); } catch (Exception ignored) { }
+      names.put(n.getPackageName(), from);
+    }
     try { return new JSONObject().put("key", n.getKey()).put("app", from).put("title", title).put("body", body).put("time", n.getPostTime()); }
     catch (JSONException e) { return null; }
   }
@@ -104,12 +131,13 @@ public class NotesService extends NotificationListenerService {
   }
   @Override public void onNotificationPosted(StatusBarNotification n) {
     Core.init(this);
-    publishNotes();
+    if (n.isOngoing()) return; // progress bars and players update constantly and are not listed
+    notesSoon();
     JSONObject d = describe(n);
     if (d != null && n.getNotification().fullScreenIntent == null && Core.settings().optBoolean("noteToasts")
       && (n.getNotification().flags & Notification.FLAG_ONLY_ALERT_ONCE) == 0) Core.send("toast", d);
   }
-  @Override public void onNotificationRemoved(StatusBarNotification n) { publishNotes(); }
+  @Override public void onNotificationRemoved(StatusBarNotification n) { notesSoon(); }
 
   static void dismiss(String key) {
     if (live == null) return;

@@ -1,14 +1,17 @@
 body{display:flex;justify-content:center;align-items:flex-start}
-#island{margin-top:4px;width:210px;height:32px;border-radius:calc(18px*var(--radius));transition:width .32s cubic-bezier(.3,1.25,.4,1),height .32s cubic-bezier(.3,1.25,.4,1),margin .2s,border-radius .3s}
-#island.open{border-radius:calc(30px*var(--radius))}
+#island{margin-top:4px;width:210px;height:32px;border-radius:calc(18px*var(--radius));transition:width .44s cubic-bezier(.32,.72,0,1),height .44s cubic-bezier(.32,.72,0,1),margin-top .3s cubic-bezier(.32,.72,0,1),border-radius .44s}
+#island.open{border-radius:calc(30px*var(--radius));transition:width .4s cubic-bezier(.3,1.2,.4,1),height .4s cubic-bezier(.3,1.2,.4,1),margin-top .3s,border-radius .3s}
 #island.thin{height:5px;width:150px;margin-top:0} #island.thin #pill{opacity:0}
 #island.gone{margin-top:-60px}
-#pill{position:absolute;inset:0;display:flex;align-items:center;gap:8px;padding:0 10px}
+#pill{position:absolute;inset:0;display:flex;align-items:center;gap:8px;padding:0 10px;transition:opacity .24s .14s}
 #pill img.art{width:22px;height:22px;border-radius:6px;object-fit:cover}
 #pill canvas{width:34px;height:16px}
-#island.open #pill,#island.note #pill.hide{display:none}
-#card{display:none;flex-direction:column;height:100%;padding:8px 14px 14px}
-#island.open #card{display:flex}
+#island.open #pill{opacity:0;visibility:hidden;transition:opacity .12s,visibility 0s .12s}
+#card{position:absolute;top:0;left:50%;display:flex;flex-direction:column;padding:8px 14px 14px;transform-origin:50% 0;transform:translateX(-50%) scale(.94);opacity:0;visibility:hidden;transition:opacity .2s,transform .34s cubic-bezier(.32,.72,0,1),visibility 0s .2s}
+#island.open #card{opacity:1;visibility:visible;transform:translateX(-50%);transition:opacity .24s .07s,transform .36s cubic-bezier(.3,1.2,.4,1)}
+#view>*{animation:rise .26s ease-out backwards}
+@keyframes rise{from{opacity:0;transform:translateY(5px)}}
+.level{min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
 #tabs{display:flex;justify-content:center;gap:2px;margin-bottom:8px}
 #tabs button{background:none;padding:4px 6px;color:var(--dim)} #tabs button.sel{color:var(--fg);background:var(--bg2)}
 #view{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
@@ -32,4 +35,3 @@ webview{width:100%;height:100%;border-radius:14px;background:#fff}
 .qr{width:170px;height:170px;border-radius:12px;align-self:center}
 .big{font-size:2.4em;font-weight:600;font-variant-numeric:tabular-nums}
 .dot{width:8px;height:8px;border-radius:50%;background:#ff4d5e}
-.meter{flex:1;height:6px;border-radius:3px;background:var(--bg3);overflow:hidden}.meter i{display:block;height:100%;background:var(--accent)}

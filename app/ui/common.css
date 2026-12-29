@@ -14,14 +14,32 @@ button,input,select,textarea{font:inherit;color:inherit;background:var(--bg2);bo
 button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 button:hover{background:var(--bg3)} button.on{background:var(--accent);color:#08121c}
 input:focus-visible,button:focus-visible{box-shadow:0 0 0 2px var(--accent)}
-input[type=range]{padding:0;background:none;accent-color:var(--accent)}
+button{transition:background-color .2s,color .2s,transform .18s cubic-bezier(.34,1.6,.5,1)} button:active{transform:scale(.93)}
+input[type=range]{-webkit-appearance:none;appearance:none;background:none;padding:0;height:26px;border-radius:13px;cursor:pointer}
+input[type=range]:focus-visible{box-shadow:none}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(var(--accent),var(--accent)) left/calc(10px + var(--p,.5)*(100% - 20px)) 100% no-repeat,var(--bg3)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-5px;border-radius:50%;background:#fff;box-shadow:0 1px 6px #0007;transition:transform .22s cubic-bezier(.34,1.7,.5,1)}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.22)}
+.meter{flex:1;height:8px;border-radius:4px;background:var(--bg3);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:4px;background:var(--accent);transition:width .24s cubic-bezier(.3,.8,.3,1)}
+.switch{width:46px;height:26px;border-radius:13px;background:var(--bg3);position:relative;padding:0;flex:none;transition:background-color .3s}
+.switch:active{transform:none}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:10px;background:#fff;box-shadow:0 1px 4px #0006;transition:transform .36s cubic-bezier(.34,1.5,.5,1),width .2s}
+.switch:active::after{width:25px}
+.switch[aria-checked=true],.switch[aria-checked=true]:hover{background:var(--accent)}
+.switch[aria-checked=true]::after{transform:translateX(20px)}
+.switch[aria-checked=true]:active::after{transform:translateX(15px)}
+svg.ic.pp path{fill:currentColor;stroke:currentColor;stroke-width:2.4;stroke-linejoin:round;transition:d .28s cubic-bezier(.3,1.25,.4,1)}
+.pp .a{d:path("M8 6L13 9L13 15L8 18Z")} .pp .b{d:path("M13 9L18 12L18 12L13 15Z")}
+.pp.playing .a{d:path("M7.6 6L9.2 6L9.2 18L7.6 18Z")} .pp.playing .b{d:path("M14.8 6L16.4 6L16.4 18L14.8 18Z")}
 svg.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .surface{background:var(--bg);border:1px solid var(--edge);position:relative;overflow:hidden;isolation:isolate}
-.surface>.backdrop{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:none;border-radius:inherit}
-.backdrop video{position:absolute;left:0;top:0;max-width:none}
+.surface>.backdrop{position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;overflow:hidden;pointer-events:none;display:none;border-radius:inherit}
+.backdrop canvas{position:absolute;max-width:none}
+video.capture{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none}
 [data-theme=glass] .backdrop,[data-theme=acrylic] .backdrop,[data-theme=candy] .backdrop{display:block}
-[data-theme=glass] .backdrop video,[data-theme=candy] .backdrop video{filter:url(#liquid) blur(6px) saturate(1.7)}
-[data-theme=acrylic] .backdrop video{filter:blur(28px) saturate(1.4)}
+[data-theme=glass] .backdrop canvas,[data-theme=candy] .backdrop canvas{filter:url(#liquid) blur(6px) saturate(1.7)}
+[data-theme=acrylic] .backdrop canvas{filter:blur(28px) saturate(1.4)}
 [data-theme=glass] .surface,[data-theme=candy] .surface{box-shadow:inset 0 1px 1px #ffffff66,inset 0 -8px 18px #ffffff14}
 .dim{color:var(--dim)} .row{display:flex;align-items:center;gap:8px} .grow{flex:1;min-width:0} .clip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .list{overflow:auto;display:flex;flex-direction:column;gap:6px} ::-webkit-scrollbar{width:6px;height:6px} ::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:3px}

@@ -75,7 +75,7 @@ static class Frost {
       if (RegisterClassEx(ref c) == 0) return;
       foreach (var range in new[] { new uint[] { 3, 3 }, new uint[] { 0x16, 0x17 }, new uint[] { 0x800B, 0x800B } })
         SetWinEventHook(range[0], range[1], IntPtr.Zero, onEvent, 0, 0, 2); // front window, minimise, move
-      SetTimer(IntPtr.Zero, IntPtr.Zero, 15, IntPtr.Zero);
+      SetTimer(IntPtr.Zero, IntPtr.Zero, 120, IntPtr.Zero); // moves arrive as events; this only catches what they miss
       MSG m;
       while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) {
         if (m.message == 0x113 && m.hwnd == IntPtr.Zero) Sync();

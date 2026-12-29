@@ -13,6 +13,8 @@ import android.provider.Settings;
 import android.view.*;
 import android.view.accessibility.AccessibilityEvent;
 import org.json.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** The island. An accessibility overlay is the one kind of window Android lets sit above the status bar. */
 public class IslandService extends AccessibilityService {
@@ -32,8 +34,9 @@ public class IslandService extends AccessibilityService {
   };
   private final ContentObserver brightness = new ContentObserver(Core.main) {
     @Override public void onChange(boolean self) {
-      Core.system();
       int mode = Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE, 0);
+      if (mode != 0 && !open) return; // automatic brightness changes all the time: nothing to show
+      Core.system();
       if (mode == 0 && !open) level("sun", Math.min(100, Core.brightness()));
     }
   };
@@ -112,16 +115,17 @@ public class IslandService extends AccessibilityService {
     page.setAlpha(0); // keep the pill itself out of the picture
     Core.main.postDelayed(() -> {
       try {
-        takeScreenshot(Display.DEFAULT_DISPLAY, getMainExecutor(), new TakeScreenshotCallback() {
+        takeScreenshot(Display.DEFAULT_DISPLAY, worker, new TakeScreenshotCallback() {
           @Override public void onSuccess(ScreenshotResult result) {
             String url = "";
             try (HardwareBuffer buffer = result.getHardwareBuffer()) {
               Bitmap all = Bitmap.wrapHardwareBuffer(buffer, result.getColorSpace()).copy(Bitmap.Config.ARGB_8888, false);
               url = behind(all, dp(w), dp(h));
             } catch (RuntimeException ignored) { }
-            frosted(url);
+            final String picture = url;
+            Core.main.post(() -> frosted(picture));
           }
-          @Override public void onFailure(int error) { frosted(""); }
+          @Override public void onFailure(int error) { Core.main.post(() -> frosted("")); }
         });
       } catch (RuntimeException e) { frosted(""); } // not allowed until the island is switched off and on once
     }, 80);
@@ -131,14 +135,17 @@ public class IslandService extends AccessibilityService {
     page.setAlpha(1);
     page.send("frost", url);
   }
-  // the panel's part of the screen with a margin for the blur, at half size
+  // the screenshot is cut and compressed away from the thread that draws
+  private final ExecutorService worker = Executors.newSingleThreadExecutor();
+  // the panel's part of the screen with a margin for the blur, shrunk: it is going to be blurred anyway
   private String behind(Bitmap all, int w, int h) {
+    float scale = Core.lite() ? 0.25f : 0.34f;
     int edge = dp(24), left = (all.getWidth() - w) / 2 - edge, top = at.y - edge, width = w + 2 * edge, height = h + 2 * edge;
-    Bitmap part = Bitmap.createBitmap(width / 2, height / 2, Bitmap.Config.ARGB_8888);
+    Bitmap part = Bitmap.createBitmap(Math.round(width * scale), Math.round(height * scale), Bitmap.Config.ARGB_8888);
     Canvas canvas = new Canvas(part);
     Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
     paint.setShader(new BitmapShader(all, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
-    canvas.scale(0.5f, 0.5f);
+    canvas.scale(scale, scale);
     canvas.translate(-left, -top);
     canvas.drawRect(left, top, left + width, top + height, paint);
     return Core.dataUrl(part, Bitmap.CompressFormat.JPEG);
@@ -155,6 +162,9 @@ public class IslandService extends AccessibilityService {
     boolean locked = ((KeyguardManager) getSystemService(KEYGUARD_SERVICE)).isKeyguardLocked();
     boolean wide = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
       && getResources().getConfiguration().smallestScreenWidthDp < 600; // tablets keep it in landscape
+    boolean awake = ((PowerManager) getSystemService(POWER_SERVICE)).isInteractive();
+    // nothing is drawn or animated while the screen is off
+    if (awake) page.onResume(); else page.onPause();
     boolean show = s.optBoolean("island") && !locked && !(wide && s.optBoolean("hideLandscape"));
     shown = show;
     page.setVisibility(show ? View.VISIBLE : View.GONE);
@@ -203,6 +213,7 @@ public class IslandService extends AccessibilityService {
   @Override public boolean onUnbind(Intent intent) {
     live = null;
     Core.main.removeCallbacks(updates);
+    worker.shutdown();
     try { unregisterReceiver(receiver); } catch (IllegalArgumentException ignored) { }
     getContentResolver().unregisterContentObserver(brightness);
     if (tap != null) { windows.removeView(tap); tap = null; }

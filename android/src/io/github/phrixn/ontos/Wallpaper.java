@@ -1,6 +1,9 @@
 package io.github.phrixn.ontos;
 
+import android.app.WallpaperColors;
 import android.content.SharedPreferences;
+import android.media.MediaMetadataRetriever;
+import android.os.Build;
 import android.graphics.*;
 import android.media.MediaPlayer;
 import android.net.Uri;
@@ -24,6 +27,28 @@ public class Wallpaper extends WallpaperService {
     private Bitmap picture;
     private boolean visible;
     private int width, height;
+    private WallpaperColors colours; // told to Android, so the accent (and the phone's own theme) can follow
+    @Override public WallpaperColors onComputeColors() { return colours; }
+    private void describe(Bitmap frame) {
+      if (Build.VERSION.SDK_INT < 27 || frame == null) return;
+      colours = WallpaperColors.fromBitmap(Bitmap.createScaledBitmap(frame, 64, 64, true));
+      notifyColorsChanged();
+    }
+    // a video's colours come from a frame near its start, read away from the main thread
+    private void describeVideo(Uri uri) {
+      if (Build.VERSION.SDK_INT < 27) return;
+      new Thread(() -> {
+        MediaMetadataRetriever reader = new MediaMetadataRetriever();
+        try {
+          reader.setDataSource(Wallpaper.this, uri);
+          Bitmap frame = reader.getFrameAtTime(1_000_000);
+          Core.main.post(() -> describe(frame));
+        } catch (RuntimeException ignored) {
+        } finally {
+          try { reader.release(); } catch (Exception ignored) { }
+        }
+      }).start();
+    }
 
     @Override public void onCreate(SurfaceHolder holder) {
       super.onCreate(holder);
@@ -60,6 +85,7 @@ public class Wallpaper extends WallpaperService {
             if (visible || isPreview()) m.start();
           });
           video.prepareAsync();
+          describeVideo(uri);
           return;
         }
         BitmapFactory.Options o = new BitmapFactory.Options();
@@ -71,6 +97,7 @@ public class Wallpaper extends WallpaperService {
         o.inJustDecodeBounds = false;
         try (InputStream in = getContentResolver().openInputStream(uri)) { picture = BitmapFactory.decodeStream(in, null, o); }
         paint();
+        describe(picture);
       } catch (Exception e) {
         stop();
       }

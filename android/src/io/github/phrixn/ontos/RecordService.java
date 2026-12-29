@@ -64,7 +64,9 @@ public class RecordService extends Service {
 
       DisplayMetrics screen = new DisplayMetrics();
       ((WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(screen);
-      float scale = Math.min(1f, 1080f / Math.min(screen.widthPixels, screen.heightPixels));
+      // a small phone records at 720p, which it can keep up with
+      boolean lite = Core.lite();
+      float scale = Math.min(1f, (lite ? 720f : 1080f) / Math.min(screen.widthPixels, screen.heightPixels));
       int w = (int) (screen.widthPixels * scale) & ~15, h = (int) (screen.heightPixels * scale) & ~15;
 
       String name = "Ontos-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date()) + ".mp4";
@@ -93,7 +95,7 @@ public class RecordService extends Service {
       }
       recorder.setVideoSize(w, h);
       recorder.setVideoFrameRate(30);
-      recorder.setVideoEncodingBitRate(8_000_000);
+      recorder.setVideoEncodingBitRate(lite ? 5_000_000 : 8_000_000);
       recorder.prepare();
       display = projection.createVirtualDisplay("ontos", w, h, screen.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
         recorder.getSurface(), null, null);

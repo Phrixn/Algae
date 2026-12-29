@@ -59,8 +59,26 @@ app.whenReady().then(async () => {
   await wait(2000);
   await js('island', `act('update', { theme: 'glass' })`); await wait(1500);
   require('electron').powerMonitor.emit('unlock-screen'); await wait(5500);
-  errors.push('info: glass videos after unlock ' + await js('island', `document.querySelectorAll('.backdrop video').length + ' / theme ' + S.settings.theme`));
+  errors.push('info: glass canvases after unlock ' + await js('island', `[...document.querySelectorAll('.backdrop canvas')].map((c) => c.width + 'x' + c.height).join() + ' / theme ' + S.settings.theme`));
+  await shot('island', '01-glass');
   await js('island', `act('update', { theme: 'black' })`);
+  // the accent follows the wallpaper, and colour themes keep their own
+  const accent = () => js('island', `getComputedStyle(document.documentElement).getPropertyValue('--accent') + ' from ' + S.accent`);
+  await js('island', `act('update', { wallpaper: ${JSON.stringify(wallFile)} })`); await wait(4500);
+  errors.push('info: accent ' + await accent());
+  await js('island', `act('update', { theme: 'sakura' })`); await wait(500); errors.push('info: accent on sakura ' + await accent());
+  await js('island', `act('update', { theme: 'black', wallpaper: 'none' })`); await wait(600);
+  // one element per control, changed in place
+  await js('island', `setOpen(true); select('controls')`); await wait(700);
+  await js('island', `window.kept = view.querySelector('input[type=range]'); 0`);
+  emit('audio', { volume: 20, muted: false, micMuted: false, micInUse: false }); await wait(600);
+  errors.push('info: volume slider kept=' + await js('island', `window.kept === view.querySelector('input[type=range]')`) + ' values ' + await js('island', `[...view.querySelectorAll('input[type=range]')].map((i) => i.value + '/' + i.style.getPropertyValue('--p')).join()`));
+  await js('island', `select('music')`); await wait(700);
+  await js('island', `window.kept = view.querySelector('.pp'); 0`);
+  emitMedia('media', { title: 'Sample Track', artist: 'Test Artist', playing: false, position: 61, duration: 180 }); await wait(600);
+  errors.push('info: play icon kept=' + await js('island', `window.kept === view.querySelector('.pp')`) + ' class ' + await js('island', `view.querySelector('.pp').getAttribute('class')`) + ', cover kept=' + await js('island', `Boolean(view.querySelector('img.art-big'))`));
+  emitMedia('media', { title: 'Sample Track', artist: 'Test Artist', playing: true, position: 61, duration: 180, art }); await wait(300);
+  await js('island', `setOpen(false)`); await wait(150); await shot('island', '01-closing'); await wait(600);
   const top = win('island').getBounds();
   win('island').setBounds({ ...top, y: top.y + 40 });
   errors.push(`info: pushed island to y=${win('island').getBounds().y}`); await wait(700);

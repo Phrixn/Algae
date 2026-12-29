@@ -77,7 +77,7 @@ public static class OntosBar {
     }
     # Explorer restarts, screen changes and the taskbar moving can shift a reservation: check every few seconds
     $tick++
-    if ($tick -ge 40) {
+    if ($tick -ge 20) {
       $tick = 0
       foreach ($edge in 'top', 'bottom') {
         $bar = $bars[$edge]
@@ -88,7 +88,7 @@ public static class OntosBar {
         }
       }
     }
-    Start-Sleep -Milliseconds 100
+    Start-Sleep -Milliseconds 200
   }
   foreach ($edge in 'top', 'bottom') { [OntosBar]::Remove($bars[$edge].handle) }
 } catch {

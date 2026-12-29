@@ -1,18 +1,22 @@
-#island{position:absolute;top:0;left:50%;transform:translateX(-50%);width:170px;height:34px;border-radius:calc(20px*var(--radius));transition:width .25s,height .25s;overflow:hidden}
-#pill{height:100%;display:flex;align-items:center;gap:8px;padding:0 10px}
+#island{position:absolute;top:0;left:50%;transform:translateX(-50%);width:170px;height:34px;border-radius:calc(20px*var(--radius));transition:width .4s cubic-bezier(.32,.72,0,1),height .4s cubic-bezier(.32,.72,0,1),border-radius .4s;overflow:hidden}
+#island.open{transition:width .36s cubic-bezier(.3,1.15,.4,1),height .36s cubic-bezier(.3,1.15,.4,1),border-radius .3s}
+#pill{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;gap:8px;padding:0 10px;transition:opacity .22s .12s}
 #pill img,#pill .art{width:24px;height:24px;border-radius:7px;object-fit:cover}
 #pill .big{width:32px;height:32px}
 #pill .text{flex:1;min-width:0;line-height:1.25}
 #pill .text div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.meter{flex:1;height:6px;border-radius:3px;background:var(--bg3);overflow:hidden}
-.meter i{display:block;height:100%;background:var(--accent)}
+.level{min-width:40px;text-align:right;font-variant-numeric:tabular-nums}
 .bars{display:flex;gap:2px;align-items:center;height:14px}
 .bars i{width:3px;height:100%;border-radius:2px;background:var(--accent);animation:bar .9s ease-in-out infinite alternate}
 .bars i:nth-child(2){animation-delay:-.5s}.bars i:nth-child(3){animation-delay:-.25s}
 @keyframes bar{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
-#panel{display:none;height:100%;flex-direction:column;padding:10px;gap:8px}
-#island.open #pill{display:none}
-#island.open #panel{display:flex}
+/* a small phone redraws the bars a few times a second instead of every frame */
+html.lite .bars i{animation-timing-function:steps(7)}
+#panel{position:absolute;top:0;left:50%;display:flex;flex-direction:column;padding:10px;gap:8px;transform-origin:50% 0;transform:translateX(-50%) scale(.94);opacity:0;visibility:hidden;transition:opacity .18s,transform .3s cubic-bezier(.32,.72,0,1),visibility 0s .18s}
+#island.open #pill{opacity:0;visibility:hidden;transition:opacity .1s,visibility 0s .1s}
+#island.open #panel{opacity:1;visibility:visible;transform:translateX(-50%);transition:opacity .22s .05s,transform .34s cubic-bezier(.3,1.15,.4,1)}
+#view>*{animation:rise .24s ease-out backwards}
+@keyframes rise{from{opacity:0;transform:translateY(5px)}}
 #island.open{border-radius:calc(28px*var(--radius))}
 #tabs{display:flex;gap:4px;justify-content:space-between}
 #tabs button{flex:1;padding:7px 0}
@@ -26,7 +30,7 @@
 .controls button.on svg{width:22px;height:22px}
 .wave{position:relative;height:24px}
 .wave canvas{width:100%;height:100%;display:block}
-.wave input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0}
+.wave input{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;margin:0}
 .rec{width:10px;height:10px;border-radius:50%;background:#ff3b4e}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tiles button{flex-direction:column;padding:10px 4px}
@@ -38,10 +42,9 @@ input[type=range]{width:100%}
 .item small{color:var(--dim)}
 .clock{font-size:34px;font-variant-numeric:tabular-nums;text-align:center}
 /* glass: the picture behind, blurred and bent like the desktop version */
-.backdrop img{position:absolute;left:50%;top:-24px;transform:translateX(-50%);max-width:none}
-[data-theme=glass] .backdrop img,[data-theme=candy] .backdrop img{filter:url(#liquid) blur(7px) saturate(1.7)}
-[data-theme=acrylic] .backdrop img{filter:blur(28px) saturate(1.4)}
-.backdrop::after{content:'';position:absolute;inset:0}
+.backdrop canvas{left:50%;top:-24px;transform:translateX(-50%)}
+html[data-theme] #island .backdrop canvas{filter:none} /* already blurred when it was drawn */
+.backdrop::after{content:'';position:absolute;top:0;right:0;bottom:0;left:0}
 [data-theme=glass] #island.frosted .backdrop::after{background:#0b0f1855}
 [data-theme=candy] #island.frosted .backdrop::after{background:#2a0f2a40}
 [data-theme=acrylic] #island.frosted .backdrop::after{background:#161a2299}

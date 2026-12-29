@@ -20,7 +20,7 @@ function Send($type, $data) {
 }
 
 $mgr = Await ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]::RequestAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager])
-$artKey = ''; $art = ''; $radios = $null; $tick = 0; $changedAt = 0
+$artKey = ''; $art = ''; $sentArt = $null; $radios = $null; $tick = 0; $changedAt = 0
 
 $asStream = [System.IO.WindowsRuntimeStreamExtensions].GetMethod('AsStreamForRead', [type[]]@([Windows.Storage.Streams.IInputStream]))
 function Get-Art($thumb) {
@@ -95,9 +95,13 @@ while ($true) {
     if ($playing -and $t.LastUpdatedTime.Year -gt 2000) { $pos += ([DateTimeOffset]::Now - $t.LastUpdatedTime).TotalSeconds }
     $dur = $t.EndTime.TotalSeconds
     if ($dur -gt 0 -and $pos -gt $dur) { $pos = $dur }
-    Send 'media' @{ title = $p.Title; artist = $p.Artist; app = $session.SourceAppUserModelId; playing = $playing; position = [math]::Round($pos, 1); duration = [math]::Round($dur, 1); art = $art }
+    $now = @{ title = $p.Title; artist = $p.Artist; app = $session.SourceAppUserModelId; playing = $playing; position = [math]::Round($pos, 1); duration = [math]::Round($dur, 1) }
+    # the cover is big and slow to encode: only send it when it changes
+    if ($art -cne $sentArt) { $now.art = $art; $sentArt = $art }
+    Send 'media' $now
   } else { Send 'media' $null }
-  if ($tick % 10 -eq 0) { Send-Radios }
+  if ($tick % 20 -eq 0) { Send-Radios }
   $tick++
-  $null = $read.Wait(700) # a command cuts the wait short
+  $wait = if ($session -and $playing) { 800 } else { 1400 }
+  $null = $read.Wait($wait) # a command cuts the wait short
 }

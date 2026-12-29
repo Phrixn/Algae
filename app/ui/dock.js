@@ -27,6 +27,7 @@ function item(key, spec) {
   if (!spec.sep) {
     el.spec = spec; el.className = spec.cls || ''; el.setAttribute('aria-label', spec.tip);
     if (el.look !== spec.look) { el.look = spec.look; el.replaceChildren(...spec.body()); }
+    spec.sync?.(el);
   }
   return el;
 }
@@ -74,7 +75,8 @@ function draw() {
     list.push(['s2', { sep: true }],
       ['now', { tip: title, click: () => act('media', 'playpause'), look: m.art || 'none', body: () => [m.art ? h('img', { src: m.art, alt: '' }) : icon('music')] }],
       ['prev', { ...plain('Previous', () => act('media', 'prev'), 'prev'), cls: 'mini' }],
-      ['play', { ...plain(m.playing ? 'Pause' : 'Play', () => act('media', 'playpause'), m.playing ? 'pause' : 'play'), cls: 'mini' }],
+      // the icon stays in place and morphs between play and pause
+      ['play', { tip: m.playing ? 'Pause' : 'Play', click: () => act('media', 'playpause'), cls: 'mini', look: 'playpause', body: () => [playIcon(m.playing)], sync: (el) => el.firstElementChild.classList.toggle('playing', m.playing) }],
       ['next', { ...plain('Next', () => act('media', 'next'), 'next'), cls: 'mini' }]);
   }
   if (t) {
@@ -124,8 +126,9 @@ function report() {
   const next = JSON.stringify(rects);
   if (next !== sent) { sent = next; window.ontos.hits(rects); }
 }
-setInterval(report, 100);
-window.ontos.on('dockShown', (shown) => { document.body.classList.toggle('tucked', !shown); if (!shown) closeMenu(); });
+new ResizeObserver(report).observe(dock);
+setInterval(report, 150);
+window.ontos.on('dockShown', (shown) => { document.body.classList.toggle('tucked', !shown); if (!shown) { closeMenu(); tip.style.display = 'none'; } });
 window.ontos.on('pointer', (over) => {
   clearTimeout(leaveTimer);
   if (!over) leaveTimer = setTimeout(() => { closeMenu(); tip.style.display = 'none'; }, 600);

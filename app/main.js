@@ -8,13 +8,14 @@ const bridge = require('./services/bridge');
 const notifications = require('./services/notifications');
 const phone = require('./services/phone');
 const stream = require('./services/stream');
+const { accentFrom } = require('./services/accent');
 
 const DEFAULTS = {
   theme: 'black', corners: 100, motion: 'balanced', visualizer: 'bars', textScale: 100,
   islandStrip: true, reserveTop: true, openOn: 'last', lastTab: 'music', volumeInIsland: true,
   tabs: { music: true, web: true, bell: true, shelf: true, clips: true, controls: true, launch: true, phone: true, audio: true, tools: true },
   glassApps: false, glassAmount: 18, glassStyle: 'frost', checkUpdates: true, glassSkip: [], dock: false, dockAutoHide: true, hideTaskbar: false, dockBadges: true, pins: [],
-  wallpaper: 'none', wallpaperPause: true,
+  wallpaper: 'none', wallpaperPause: true, wallAccent: true,
   clipboard: true, notifications: true, gameStrip: false, fps: false,
   obs: false, obsPort: 4455, obsPassword: '', twitch: '',
   lyrics: false, homepage: 'https://duckduckgo.com/', apps: [],
@@ -29,7 +30,7 @@ const REPO = pkg.ontosRepo || ''; // "owner/name", written in by the release bui
 const state = {
   settings: null, media: null, audio: {}, foreground: {}, stats: null, fps: null, windows: [], system: null, radios: [],
   notifications: [], clips: [], shelf: [], timer: null, reminders: [], stream: null, chat: [], phone: null,
-  helperOk: false, bandTop: 0, wallpapers: [], recording: false, micSince: null, dockPeek: false, onBattery: false, appOrder: [], version: pkg.version, update: null, updateStatus: '',
+  helperOk: false, accent: '', bandTop: 0, wallpapers: [], recording: false, micSince: null, dockPeek: false, onBattery: false, appOrder: [], version: pkg.version, update: null, updateStatus: '',
 };
 
 const DOCK_HEIGHT = 64;
@@ -93,11 +94,22 @@ async function installUpdate() {
   installing = false;
 }
 
+// covers can be megabytes; the island shows them 64 px wide
+function thumbnail(url) {
+  if (!url || url.length < 40000) return url || '';
+  const image = nativeImage.createFromDataURL(url);
+  if (image.isEmpty()) return url;
+  const { width, height } = image.getSize();
+  return 'data:image/jpeg;base64,' + image.resize(width < height ? { width: 160, quality: 'good' } : { height: 160, quality: 'good' }).toJPEG(86).toString('base64');
+}
+
 // ---------- windows ----------
 function make(page, opts) {
   const w = new BrowserWindow({
     frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false, fullscreenable: false,
-    skipTaskbar: true, hasShadow: false, show: false, backgroundColor: '#00000000', ...opts,
+    skipTaskbar: true, hasShadow: false, show: false, backgroundColor: '#00000000',
+    // a tool window never gets a taskbar button or an Alt+Tab entry, even after Explorer or the graphics driver restarts
+    ...(process.platform === 'win32' && opts.skipTaskbar !== false ? { type: 'toolbar' } : {}), ...opts,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, backgroundThrottling: false, ...opts.webPreferences },
   });
   w.webContents.on('will-navigate', (e) => e.preventDefault());
@@ -144,21 +156,35 @@ function applyProtection() {
   const glass = GLASS.includes(state.settings.theme);
   for (const w of [islandWin, dockWin]) if (w && !w.isDestroyed()) w.setContentProtection(glass);
 }
+let dockHiding, dockGone = false;
 function refreshVisibility() {
   const { full } = state.foreground, s = state.settings;
-  const show = (w, on) => { if (!w || w.isDestroyed()) return; if (on && !w.isVisible()) w.showInactive(); else if (!on && w.isVisible()) w.hide(); };
+  const show = (w, on) => {
+    if (!w || w.isDestroyed()) return;
+    if (on && !w.isVisible()) { w.showInactive(); w.setSkipTaskbar(true); w.setAlwaysOnTop(true, 'screen-saver'); w.moveTop(); } else if (!on && w.isVisible()) w.hide();
+  };
   show(islandWin, true);
   if (islandWin && !islandWin.isDestroyed()) islandWin.webContents.send('fullscreen', Boolean(full));
-  show(dockWin, !full && !state.dockPeek);
+  // the taskbar slides out before its window goes
+  const dockOn = !full && !state.dockPeek;
+  clearTimeout(dockHiding);
+  if (dockWin && !dockWin.isDestroyed()) {
+    if (dockOn) { show(dockWin, true); if (dockGone) { dockGone = false; dockWin.webContents.send('dockShown', dockShown); } }
+    else if (dockWin.isVisible()) { dockGone = true; dockWin.webContents.send('dockShown', false); dockHiding = setTimeout(() => show(dockWin, false), 520); }
+  }
   show(stripWin, Boolean(full) && s.gameStrip);
 }
 
 // The taskbar's mouse handling is driven from here by watching the cursor: relying on the window to
 // notice the mouse by itself (click-through with forwarding) stops working on some PCs.
 let dockHits = [], dockOver = false, dockShown = true, dockNeeded = 0, dockRaised = 0, dockReached = false, rebuildTimer;
+let dockSeen = 0;
 function watchDock() {
-  if (!dockWin || dockWin.isDestroyed() || !dockWin.isVisible()) return;
+  if (!dockWin || dockWin.isDestroyed() || dockGone || !dockWin.isVisible()) return;
   const p = screen.getCursorScreenPoint(), b = dockWin.getBounds(), x = p.x - b.x, y = p.y - b.y;
+  // far from the taskbar, with nothing to do, a few looks a second are plenty
+  if (!dockOver && y < b.height - 200 && Date.now() - dockSeen < 160 && !(dockShown && state.settings.dockAutoHide)) return;
+  dockSeen = Date.now();
   const within = (r, side, above, below = 0) => x >= r.x - side && x < r.x + r.w + side && y >= r.y - above && y < r.y + r.h + below;
   const over = dockShown && dockHits.some((r) => within(r, 0, 0));
   const changed = over !== dockOver; dockOver = over;
@@ -186,9 +212,26 @@ function rebuildDock() {
     log('taskbar: rebuilt after unlock');
   }, 2000);
 }
+function makeIsland() {
+  islandWin = overlay('island', islandBounds(), { webPreferences: { webviewTag: true } });
+}
+// When the graphics process dies (drivers do this, mostly on battery) see-through windows can come back
+// wrong: white, on the taskbar, or deaf. New ones are made.
+let reviving;
+function revive(why) {
+  log('rebuilding windows: ' + why);
+  clearTimeout(reviving);
+  reviving = setTimeout(() => {
+    const old = [islandWin, dockWin, stripWin];
+    dockWin = null; stripWin = null;
+    for (const w of old) if (w && !w.isDestroyed()) w.destroy();
+    makeIsland(); applyDock(); applyStrip();
+    applyWallpaper(true);
+  }, 1500);
+}
 function applyDock() {
   const s = state.settings;
-  if (s.dock && !dockWin) { dockHits = []; dockOver = false; dockShown = true; dockReached = false; dockWin = overlay('dock', dockBounds(), { focusable: false }); const made = dockWin; made.on('closed', () => { if (dockWin === made) dockWin = null; }); }
+  if (s.dock && !dockWin) { dockHits = []; dockOver = false; dockShown = true; dockReached = false; dockGone = false; dockWin = overlay('dock', dockBounds(), { focusable: false }); const made = dockWin; made.on('closed', () => { if (dockWin === made) dockWin = null; }); }
   else if (!s.dock && dockWin) dockWin.destroy();
   applyTaskbar();
 }
@@ -218,10 +261,14 @@ function rememberOrder(exes) {
   save('order.json', state.appOrder);
 }
 // The frost behind other apps is drawn from the wallpaper. For a live wallpaper, hand the helper its current frame.
-let frostSent = null, frostLogged = false;
+let frostSent = null, frostLogged = false, frostAt = 0, frostFor = '';
 async function feedFrost() {
   const s = state.settings;
-  if (!helper || !s.glassApps || s.glassStyle !== 'frost' || !GLASS.includes(s.theme)) return;
+  if (!helper || !s.glassApps || s.glassStyle !== 'frost' || !GLASS.includes(s.theme)) { frostFor = ''; return; }
+  // a picture is read once; a video every few seconds, and not while it is paused
+  const video = /\.(mp4|webm|mkv|mov|gif)$/i.test(s.wallpaper), still = s.wallpaperPause && (state.foreground?.full || state.foreground?.max || state.onBattery);
+  if (frostFor === s.wallpaper && frostSent !== null && (!video || still || Date.now() - frostAt < 4000)) return;
+  frostFor = s.wallpaper; frostAt = Date.now();
   let data = '';
   const wall = wallWins.get(screen.getPrimaryDisplay().id);
   if (s.wallpaper !== 'none' && wall && !wall.isDestroyed()) {
@@ -232,12 +279,37 @@ async function feedFrost() {
   }
   if (data !== frostSent) { frostSent = data; helper.send({ cmd: 'frostimage', data }); }
 }
+// The accent follows the wallpaper: the person's live one when it is on, otherwise the Windows desktop picture.
+let accentFor = '';
+const desktopPicture = () => path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Themes', 'TranscodedWallpaper');
+async function pickAccent() {
+  const s = state.settings;
+  if (!s.wallAccent) return;
+  try {
+    const live = s.wallpaper !== 'none' ? s.wallpaper : '';
+    const stamp = live ? 'live ' + live : 'desktop ' + fs.statSync(desktopPicture()).mtimeMs;
+    if (stamp === accentFor) return;
+    let image;
+    if (!live) image = nativeImage.createFromBuffer(fs.readFileSync(desktopPicture()));
+    else if (/\.(png|jpe?g)$/i.test(live)) image = nativeImage.createFromPath(live);
+    else {
+      const wall = wallWins.get(screen.getPrimaryDisplay().id);
+      if (!wall || wall.isDestroyed()) return;
+      image = await wall.webContents.capturePage().catch(() => null);
+    }
+    if (!image || image.isEmpty()) return;
+    const colour = accentFrom(image.resize({ width: 48, height: 27, quality: 'good' }).toBitmap());
+    if (!colour) return;
+    accentFor = stamp;
+    if (colour !== state.accent) { set('accent', colour); save('accent.json', colour); log('accent from wallpaper: ' + colour); }
+  } catch { /* a plain colour desktop has no picture: keep the last accent */ }
+}
 function watchHelper() {
   frostSent = null;
   const s = state.settings;
   helper.send({ cmd: 'osd', hide: s.volumeInIsland }); // Windows' popup is hidden while the island shows levels
   helper.send({ cmd: 'glassapps', on: s.glassApps && GLASS.includes(s.theme), alpha: Math.round((255 * (100 - s.glassAmount)) / 100), skip: s.glassSkip.join('|'), style: s.glassStyle, tint: String(FROST_TINT[s.theme] || FROST_TINT.glass) });
-  helper.send({ cmd: 'watch', windows: s.dock || s.glassApps, stats: true, gpu: s.gameStrip });
+  helper.send({ cmd: 'watch', windows: s.dock || s.glassApps, stats: s.gameStrip, gpu: s.gameStrip });
 }
 
 // ---------- live wallpaper ----------
@@ -284,6 +356,7 @@ function update(patch) {
   if (patch.checkUpdates) checkUpdate();
   if ('dockAutoHide' in patch) { dockNeeded = Date.now(); applyTaskbar(); }
   if ('wallpaper' in patch) applyWallpaper(before.wallpaper === 'none');
+  if ('wallpaper' in patch || 'wallAccent' in patch) { accentFor = ''; setTimeout(pickAccent, 900); }
   if ('keys' in patch) registerKeys();
   if (['obs', 'obsPort', 'obsPassword'].some((k) => k in patch)) applyObs();
   if ('twitch' in patch) applyTwitch();
@@ -319,8 +392,11 @@ function openSettings(section = 'general') {
 // ---------- clipboard ----------
 let lastClip = '';
 const saveClips = () => save('pins.json', state.clips.filter((c) => c.pinned && c.kind === 'text'));
+let clipSeen = false, clipDirty = true;
 async function pollClipboard() {
-  if (!state.settings.clipboard) return;
+  // the helper reports changes; without it, look every time
+  if (!state.settings.clipboard || (clipSeen && state.helperOk && !clipDirty)) return;
+  clipDirty = false;
   try {
     // Password managers mark secrets with this format; honour it.
     if (await clipboard.has('electron application/osclipboard;format="ExcludeClipboardContentFromMonitorProcessing"').catch(() => false)) return;
@@ -340,7 +416,7 @@ async function pollClipboard() {
     const rest = state.clips.filter((c) => c.key !== clip.key);
     let images = 0;
     set('clips', [{ ...clip, pinned: old?.pinned }, ...rest].filter((c, i) => c.pinned || (i < 30 && (c.kind !== 'image' || ++images <= 6))));
-  } catch { /* clipboard busy; next tick */ }
+  } catch { clipDirty = true; /* clipboard busy; next tick */ }
 }
 
 // ---------- shelf ----------
@@ -556,6 +632,7 @@ else {
     let lastVolume = null;
     helper = bridge.startHelper((type, data) => {
       if (type === 'error' || type === 'log') return log('helper: ' + data);
+      if (type === 'clipboard') { clipSeen = true; clipDirty = true; return; }
       if (type === 'volumekey') { if (state.settings.volumeInIsland) islandWin?.webContents.send('volume', data); return; }
       if (type === 'brightness') {
         set('system', { ...state.system, brightness: data });
@@ -568,6 +645,8 @@ else {
         if (lastVolume && data.micMuted !== lastVolume.micMuted) toast(data.micMuted ? 'Microphone muted' : 'Microphone live', '', 'mic');
         lastVolume = data;
         if (data.micInUse !== Boolean(state.micSince)) set('micSince', data.micInUse ? Date.now() : null);
+        // new speakers or headphones: the visualizer's capture has to follow
+        if (state.audio.device && data.device && data.device !== state.audio.device) islandWin?.webContents.send('recapture');
       }
       if (type === 'foreground') meter.watch(state.settings.fps && state.settings.gameStrip && data.full ? data.pid : 0);
       // our own overlay windows don't belong in the taskbar's app list
@@ -577,7 +656,15 @@ else {
       set(type, data);
       if (type === 'foreground') { refreshVisibility(); }
     }, () => { set('helperOk', false); watchHelper(); applyTaskbar(); applyBand(); applyWallpaper(true); }, log);
-    media = bridge.startMedia((type, data) => (type === 'log' ? log(data) : set(type, data)), log);
+    let cover = '';
+    media = bridge.startMedia((type, data) => {
+      if (type === 'log') return log(data);
+      if (type === 'media' && data) {
+        if (data.art !== undefined) cover = thumbnail(data.art);
+        data = { ...data, art: cover };
+      }
+      if (JSON.stringify(state[type]) !== JSON.stringify(data)) set(type, data);
+    }, log);
     band = bridge.startBand((type, data) => {
       if (type === 'log') return log(data);
       log(`band: top asked ${data.wanted}px got ${data.top}px, bottom asked ${data.wantedBottom || 0}px got ${data.bottom || 0}px`);
@@ -585,8 +672,11 @@ else {
     }, applyBand, log);
     meter = bridge.fpsMeter((fps) => set('fps', fps));
 
-    islandWin = overlay('island', islandBounds(), { webPreferences: { webviewTag: true } });
+    state.accent = load('accent.json', '');
+    makeIsland();
     wallpaperList();
+    app.on('child-process-gone', (e, d) => { if (d.type === 'GPU' && d.reason !== 'clean-exit') revive('graphics process ' + d.reason); });
+    app.on('render-process-gone', (e, wc, d) => { if (d.reason !== 'clean-exit' && [islandWin, dockWin, stripWin].some((w) => w && !w.isDestroyed() && w.webContents === wc)) revive('page ' + d.reason); });
     applyDock(); applyStrip(); watchHelper(); applyWallpaper(); registerKeys(); applyObs(); applyTwitch();
     helper.send({ cmd: 'system' });
     applyBand();
@@ -611,9 +701,11 @@ else {
 
     setInterval(pollClipboard, 800);
     setInterval(tickTools, 500);
-    setInterval(pinWindows, 200);
+    setInterval(pinWindows, 500);
     setInterval(watchDock, 40);
     setInterval(feedFrost, 1000);
+    setInterval(pickAccent, 3000);
+    setTimeout(pickAccent, 1500);
     notifications.watch(() => state.settings.notifications && process.platform === 'win32', (list, fresh) => {
       set('notifications', list);
       if (fresh) toast(fresh.title, fresh.body || fresh.app, 'notification');

@@ -10,8 +10,11 @@ body{display:flex;justify-content:center;align-items:flex-end}
 .time{display:flex;flex-direction:column;line-height:1.2;font-size:.92em;align-items:flex-end}
 .now{max-width:170px}.now img{border-radius:6px}
 #tip{position:fixed;bottom:66px;padding:4px 10px;border-radius:9px;display:none;white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
-#dock{transition:transform .18s ease,opacity .18s ease}
-.tucked #dock{transform:translateY(70px);opacity:0}
+/* slides out on a long ease and springs back */
+#dock{transition:transform .46s cubic-bezier(.26,1.22,.4,1),opacity .24s ease;will-change:transform}
+.tucked #dock{transform:translateY(76px) scale(.94);opacity:0;transition:transform .46s cubic-bezier(.4,0,.2,1),opacity .3s ease .14s}
+#tip,#menu{animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(5px)}}
 .tucked #tip,.tucked #menu{display:none!important}
 #items .mini{min-width:30px;padding:4px}
 #menu{position:fixed;bottom:62px;display:none;flex-direction:column;padding:6px;border-radius:12px;min-width:180px;max-width:300px}

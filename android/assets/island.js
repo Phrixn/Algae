@@ -9,6 +9,7 @@ let open = false, tab = 'music', note = null, noteTimer, waiting = null, mediaAt
 let timer = store('timer', null), reminders = store('reminders', []), clips = store('clips', []);
 const GLASS = ['glass', 'acrylic', 'candy'];
 const backdrop = island.querySelector('.backdrop');
+const card = document.getElementById('panel');
 const largest = () => [Math.min(440, screen.width - 12), Math.min(340, screen.height - 40)];
 
 // The window behind the island never changes size (that made it jump); only the touch area follows the island.
@@ -16,13 +17,33 @@ function size() {
   const max = largest(), want = open ? max : note ? [Math.min(330, screen.width - 16), 50] : [170, 34];
   island.classList.toggle('open', open);
   island.style.width = want[0] + 'px'; island.style.height = want[1] + 'px';
+  // the panel keeps its open size while the island around it shrinks, so closing never reflows it
+  if (open) { card.style.width = max[0] - 2 + 'px'; card.style.height = max[1] - 2 + 'px'; }
   act('size', want[0], want[1], open, max[0], max[1]);
 }
-// glass themes: a picture of what is behind the panel, taken just before it opens
-function frost(url) {
-  const [w, h_] = largest();
-  island.classList.toggle('frosted', Boolean(url));
-  backdrop.replaceChildren(...(url ? [h('img', { src: url, alt: '', style: `width:${w + 48}px;height:${h_ + 48}px` })] : []));
+// glass themes: a picture of what is behind the panel, taken just before it opens. It is blurred once,
+// into a canvas, so that nothing has to be filtered again while the panel animates.
+function frost(url, done) {
+  island.classList.remove('frosted');
+  backdrop.replaceChildren();
+  if (!url) return done && done();
+  const picture = new Image();
+  picture.onload = () => {
+    const [w, hi] = largest(), wide = w + 48, tall = hi + 48, scale = S.lite ? 0.33 : 0.5, acrylic = S.settings.theme === 'acrylic';
+    const c = h('canvas', { width: Math.round(wide * scale), height: Math.round(tall * scale) });
+    c.style.width = wide + 'px'; c.style.height = tall + 'px';
+    const bend = document.getElementById('liquid');
+    bend.firstElementChild.setAttribute('baseFrequency', 0.008 / scale);
+    bend.lastElementChild.setAttribute('scale', 34 * scale);
+    const g = c.getContext('2d');
+    g.filter = acrylic ? `blur(${28 * scale}px) saturate(1.4)` : `url(#liquid) blur(${7 * scale}px) saturate(1.7)`;
+    g.drawImage(picture, 0, 0, c.width, c.height);
+    backdrop.replaceChildren(c);
+    island.classList.add('frosted');
+    if (done) done();
+  };
+  picture.onerror = () => done && done();
+  picture.src = url;
 }
 function reveal(yes) {
   open = yes;
@@ -52,19 +73,23 @@ const position = () => {
 const recordedFor = () => clockTime((Date.now() - S.recording) / 1000);
 
 // The wavy "snake" seek bar: the played part wriggles while music plays and lies flat when paused.
-let waveFrame = 0, swell = 0, phase = 0;
-function paintWave() {
+let waveFrame = 0, swell = 0, phase = 0, drawnAt = 0;
+function wakeWave() { if (!waveFrame) waveFrame = requestAnimationFrame(paintWave); }
+function paintWave(now) {
   waveFrame = 0;
   const canvas = document.getElementById('wave'), seek = document.getElementById('seek'), m = S.media;
   if (!open || !canvas || !m) return;
-  const ratio = devicePixelRatio || 1, w = canvas.clientWidth, height = canvas.clientHeight;
+  const step = drawnAt ? Math.min(3, (now - drawnAt) / 16.7) : 1;
+  if (S.lite && now - drawnAt < 30) return wakeWave(); // half the frames on a small phone, at the same speed
+  drawnAt = now;
+  const ratio = Math.min(devicePixelRatio || 1, S.lite ? 2 : 3), w = canvas.clientWidth, height = canvas.clientHeight;
   if (canvas.width !== Math.round(w * ratio)) { canvas.width = Math.round(w * ratio); canvas.height = Math.round(height * ratio); }
   const g = canvas.getContext('2d'), css = getComputedStyle(document.documentElement);
   g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, w, height);
   const held = seek.dataset.held === '1', at = held ? Number(seek.value) : position();
-  const end = 6 + (w - 12) * (m.duration ? at / m.duration : 0), mid = height / 2;
-  swell += ((m.playing && !held ? 4 : 0) - swell) * 0.12;
-  if (m.playing) phase += 0.11;
+  const end = 6 + (w - 12) * (m.duration ? at / m.duration : 0), mid = height / 2, want = m.playing && !held ? 4 : 0;
+  swell += (want - swell) * Math.min(1, 0.12 * step);
+  if (m.playing) phase += 0.11 * step;
   g.lineWidth = 4; g.lineCap = 'round'; g.lineJoin = 'round';
   g.strokeStyle = css.getPropertyValue('--bg3'); g.beginPath(); g.moveTo(Math.min(end + 7, w - 3), mid); g.lineTo(w - 3, mid); g.stroke();
   g.strokeStyle = css.getPropertyValue('--accent'); g.beginPath();
@@ -76,12 +101,15 @@ function paintWave() {
   g.lineWidth = 5; g.beginPath(); g.moveTo(end, mid - 8); g.lineTo(end, mid + 8); g.stroke();
   if (!held) seek.value = Math.round(at);
   document.getElementById('at').textContent = clockTime(at);
-  waveFrame = requestAnimationFrame(paintWave);
+  // paused and flat: nothing left to move
+  if (m.playing || held || Math.abs(want - swell) > 0.05) wakeWave(); else drawnAt = 0;
 }
 function waveBar(m) {
+  const letGo = (e) => { delete e.target.dataset.held; wakeWave(); };
   const seek = h('input', { type: 'range', min: 0, max: Math.max(1, Math.round(m.duration)), value: Math.round(position()), id: 'seek', 'aria-label': 'Seek',
-    ontouchstart: (e) => { e.target.dataset.held = '1'; }, ontouchend: (e) => { delete e.target.dataset.held; }, ontouchcancel: (e) => { delete e.target.dataset.held; },
-    onchange: (e) => { const to = Number(e.target.value); delete e.target.dataset.held; m.position = to; mediaAt = performance.now(); act('media', 'seek', to); } });
+    ontouchstart: (e) => { e.target.dataset.held = '1'; wakeWave(); }, ontouchend: letGo, ontouchcancel: letGo,
+    oninput: () => wakeWave(),
+    onchange: (e) => { const to = Number(e.target.value); delete e.target.dataset.held; S.media.position = to; mediaAt = performance.now(); act('media', 'seek', to); wakeWave(); } });
   return h('div', { class: 'wave' }, h('canvas', { id: 'wave' }), seek);
 }
 
@@ -90,19 +118,24 @@ const artwork = (cls) => S.media?.art ? h('img', { src: S.media.art, class: cls 
 const bars = () => h('div', { class: 'bars' }, h('i'), h('i'), h('i'));
 
 function drawPill() {
-  pill.replaceChildren();
-  if (note?.kind === 'update') {
-    pill.append(icon('up'), h('div', { class: 'text' }, h('div', {}, note.title)),
-      h('button', { class: 'on', onclick: (e) => { e.stopPropagation(); note = null; drawPill(); size(); act('installUpdate'); act('home'); } }, 'Update now'));
-  } else if (note?.level !== undefined) {
-    pill.append(icon(note.icon), h('div', { class: 'meter' }, h('i', { style: `width:${note.level}%` })), h('b', {}, note.level + '%'));
-  } else if (note) {
-    pill.append(icon('bell'), h('div', { class: 'text' }, h('div', {}, h('b', {}, note.title)), h('div', { class: 'dim' }, note.body || note.app || '')));
-  } else {
-    pill.append(S.recording ? h('i', { class: 'rec' }) : S.media ? artwork('art') : h('span'), h('div', { class: 'grow' }),
-      S.recording ? h('b', {}, recordedFor()) : timer ? h('b', {}, clockTime(timeLeft())) : S.media?.playing ? bars() : S.notifications?.length ? h('span', { class: 'dim' }, String(S.notifications.length)) : h('span'));
-  }
+  paint(pill, ...pillContent());
 }
+function pillContent() {
+  if (note?.kind === 'update') return [icon('up'), h('div', { class: 'text' }, h('div', {}, note.title)),
+    h('button', { class: 'on', onclick: (e) => { e.stopPropagation(); note = null; drawPill(); size(); act('installUpdate'); act('home'); } }, 'Update now')];
+  if (note?.level !== undefined) return [icon(note.icon), h('div', { class: 'meter' }, h('i', { style: `width:${note.level}%` })), h('b', { class: 'level' }, note.level + '%')];
+  if (note) return [icon('bell'), h('div', { class: 'text' }, h('div', {}, h('b', {}, note.title)), h('div', { class: 'dim' }, note.body || note.app || ''))];
+  return [S.recording ? h('i', { class: 'rec' }) : S.media ? artwork('art') : h('span'), h('div', { class: 'grow' }),
+    S.recording ? h('b', {}, recordedFor()) : timer ? h('b', {}, clockTime(timeLeft())) : S.media?.playing ? bars() : S.notifications?.length ? h('span', { class: 'dim' }, String(S.notifications.length)) : h('span')];
+}
+
+// a dragged slider sends at most a few values a second
+function paced(cmd) {
+  let waitingFor = 0, latest = null;
+  const again = () => { if (latest === null) { waitingFor = 0; return; } act(cmd, latest); latest = null; waitingFor = setTimeout(again, 60); };
+  return (v) => { latest = v; if (!waitingFor) again(); };
+}
+const sliders = { volume: paced('volume'), brightness: paced('brightness') };
 
 const TABS = [['music', 'music'], ['bell', 'bell'], ['controls', 'controls'], ['launch', 'launch'], ['tools', 'tools'], ['clips', 'clips']];
 const empty = (text) => h('div', { class: 'dim', style: 'text-align:center;padding:20px' }, text);
@@ -116,20 +149,22 @@ const views = {
       waveBar(m),
       h('div', { class: 'row dim' }, h('span', { id: 'at' }, clockTime(position())), h('div', { class: 'grow' }), h('span', {}, clockTime(m.duration))),
       h('div', { class: 'row controls' }, iconButton('prev', 'Previous', () => act('media', 'prev')),
-        iconButton(m.playing ? 'pause' : 'play', 'Play or pause', () => act('media', 'playpause'), 'on'), iconButton('next', 'Next', () => act('media', 'next'))),
+        playButton(m.playing, () => act('media', 'playpause'), 'on'), iconButton('next', 'Next', () => act('media', 'next'))),
     ];
   },
   bell() {
     const list = S.notifications || [];
-    const text = h('input', { class: 'grow', placeholder: 'Remind me to…' });
-    const minutes = h('input', { type: 'number', min: 1, value: 10, style: 'width:64px', 'aria-label': 'minutes' });
+    // read the boxes that are on screen
     const add = () => {
+      const text = panel.querySelector('.remind-text');
       if (!text.value.trim()) return;
-      reminders.push({ text: text.value.trim(), at: Date.now() + Math.max(1, Number(minutes.value)) * 60000 });
+      reminders.push({ text: text.value.trim(), at: Date.now() + Math.max(1, Number(panel.querySelector('.remind-mins').value)) * 60000 });
+      text.value = '';
       keep('reminders', reminders); draw();
     };
     return [
-      h('div', { class: 'row' }, text, minutes, iconButton('plus', 'Add reminder', add)),
+      h('div', { class: 'row' }, h('input', { class: 'grow remind-text', placeholder: 'Remind me to…' }),
+        h('input', { class: 'remind-mins', type: 'number', min: 1, value: 10, style: 'width:64px', 'aria-label': 'minutes' }), iconButton('plus', 'Add reminder', add)),
       h('div', { class: 'list' },
         reminders.map((r, i) => h('div', { class: 'item' }, icon('tools'), h('div', { class: 'grow clip' }, r.text), h('small', {}, `${Math.max(1, Math.round((r.at - Date.now()) / 60000))} min`),
           iconButton('x', 'Delete', () => { reminders.splice(i, 1); keep('reminders', reminders); draw(); }))),
@@ -143,7 +178,8 @@ const views = {
   controls() {
     const s = S.system || {};
     const slider = (name, ic, value, cmd) => h('div', { class: 'row' }, icon(ic),
-      h('input', { type: 'range', min: 0, max: 100, value, 'aria-label': name, oninput: (e) => act(cmd, Number(e.target.value)) }));
+      h('input', { type: 'range', min: 0, max: 100, value, 'aria-label': name, ontouchstart: (e) => { e.target.dataset.held = '1'; },
+        ontouchend: (e) => { delete e.target.dataset.held; }, ontouchcancel: (e) => { delete e.target.dataset.held; }, oninput: (e) => sliders[cmd](Number(e.target.value)) }));
     const tile = (ic, label, run, on) => h('button', { onclick: run, class: on ? 'on' : '' }, icon(ic), label);
     return [
       slider('Volume', 'vol', s.volume ?? 0, 'volume'),
@@ -170,7 +206,7 @@ const views = {
     };
     return [
       h('div', { class: 'clock', id: 'count' }, clockTime(timer ? timeLeft() : 25 * 60)),
-      timer ? h('div', { class: 'row controls' }, iconButton(timer.paused !== undefined ? 'play' : 'pause', 'Pause or resume', pause, 'on'), iconButton('x', 'Stop', () => { timer = null; keep('timer', timer); draw(); }))
+      timer ? h('div', { class: 'row controls' }, playButton(timer.paused === undefined, pause, 'on'), iconButton('x', 'Stop', () => { timer = null; keep('timer', timer); draw(); }))
         : h('div', { class: 'tiles' }, [5, 25, 50].map((m) => h('button', { onclick: () => start(m) }, `${m} min`))),
     ];
   },
@@ -187,8 +223,11 @@ function draw() {
   if (!open) return drawPill();
   const tabs = h('div', { id: 'tabs' }, TABS.map(([id, ic]) => iconButton(ic, id, () => { tab = id; draw(); if (id === 'clips') setTimeout(() => act('readClip'), 300); }, tab === id ? 'on' : '')),
     iconButton('gear', 'Settings', () => { act('home'); setOpen(false); }), iconButton('up', 'Close', () => setOpen(false)));
-  panel.replaceChildren(tabs, h('div', { id: 'view' }, views[tab]()));
-  if (tab === 'music' && !waveFrame) waveFrame = requestAnimationFrame(paintWave);
+  const content = [tabs, h('div', { id: 'view' }, views[tab]())];
+  // the same tab is updated where it stands; another tab starts fresh
+  if (panel.dataset.tab === tab) paint(panel, ...content);
+  else { panel.replaceChildren(...content); panel.dataset.tab = tab; }
+  if (tab === 'music') wakeWave();
 }
 
 pill.onclick = () => setOpen(true);
@@ -197,8 +236,8 @@ window.ontos.on('toast', (t) => say(t, t.kind === 'update' ? 25000 : 3500));
 window.ontos.on('level', (l) => { if (!note || note.level !== undefined) say(l, 1600); });
 window.ontos.on('frost', (url) => {
   if (!waiting) return;
-  clearTimeout(waiting); waiting = null;
-  frost(url); reveal(true);
+  clearTimeout(waiting);
+  frost(url, () => { if (!waiting) return; waiting = null; reveal(true); });
 });
 window.ontos.on('clip', (text) => {
   clips = [text, ...clips.filter((c) => c !== text)].slice(0, 20); keep('clips', clips);
@@ -217,11 +256,9 @@ setInterval(() => {
 
 const watched = { music: 'media', bell: 'notifications', controls: 'system', launch: 'apps' };
 connect((keys) => {
-  if (keys.includes('media')) mediaAt = performance.now();
+  if (keys.includes('media')) { mediaAt = performance.now(); wakeWave(); }
   if (keys.includes('recording') && open && tab === 'controls') return draw();
   if (!open) { if (!note) drawPill(); return; }
-  // a slider being dragged must not be rebuilt under the finger
-  const dragging = tab === 'controls' ? document.activeElement?.type === 'range' : document.getElementById('seek')?.dataset.held === '1';
-  if (keys.includes(watched[tab]) && !dragging) draw();
+  if (keys.includes(watched[tab])) draw(); // a slider under the finger is left where it is
 });
 size();
