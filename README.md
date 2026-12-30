@@ -8,7 +8,6 @@ An island, taskbar and live wallpaper for Windows 11, and an island and live wal
 
 **[Watch the demo video](docs/media/algae-demo.mp4)** 
 
-The pictures and video show the app's own interface in the Glass theme on a simulated desktop and phone, with made-up songs and apps.
 
 ## Windows
 
