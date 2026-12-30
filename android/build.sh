@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 SDK=${ANDROID_HOME:?set ANDROID_HOME to your Android SDK}
 BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
 for p in 35 34 36; do [ -f "$SDK/platforms/android-$p/android.jar" ] && JAR="$SDK/platforms/android-$p/android.jar" && break; done
-V=${VERSION:-2.0.3}
+V=${VERSION:-2.0.4}
 CODE=$(echo "$V" | awk -F. '{ print $1 * 10000 + $2 * 100 + $3 }')
 
 rm -rf out ../dist/algae.apk ../dist/algae-test.apk

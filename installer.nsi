@@ -4,7 +4,7 @@ Unicode true
 !endif
 !include "MUI2.nsh"
 !include "x64.nsh"
-Name "algae"
+Name "Algae"
 OutFile "dist/algae-Setup.exe"
 InstallDir "$PROGRAMFILES64\algae"
 RequestExecutionLevel admin
@@ -18,7 +18,7 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_RUN
-!define MUI_FINISHPAGE_RUN_TEXT "Start algae"
+!define MUI_FINISHPAGE_RUN_TEXT "Start Algae"
 !define MUI_FINISHPAGE_RUN_FUNCTION Launch
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
@@ -106,10 +106,10 @@ FunctionEnd
   !insertmacro RemoveFiles "$PROGRAMFILES64\${NAME}" "${NAME}.exe"
 !macroend
 
-Section "algae (required)" SecApp
+Section "Algae (required)" SecApp
   SectionIn RO
   ${IfNot} ${RunningX64}
-    MessageBox MB_ICONSTOP "algae needs 64-bit Windows."
+    MessageBox MB_ICONSTOP "Algae needs 64-bit Windows."
     Abort
   ${EndIf}
   ; installed under an earlier name: take over its runtime so nothing needs downloading again
@@ -164,9 +164,10 @@ Section "algae (required)" SecApp
   SetOutPath "$INSTDIR"
   File /r "dist/payload/*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  CreateShortcut "$SMPROGRAMS\algae.lnk" "$INSTDIR\algae.exe" "" "$INSTDIR\resources\app\icon.ico"
+  Delete "$SMPROGRAMS\Algae.lnk" ; an older shortcut would keep its small "a"
+  CreateShortcut "$SMPROGRAMS\Algae.lnk" "$INSTDIR\algae.exe" "" "$INSTDIR\resources\app\icon.ico"
   SetRegView 64
-  WriteRegStr HKLM "${UNKEY}" "DisplayName" "algae"
+  WriteRegStr HKLM "${UNKEY}" "DisplayName" "Algae"
   WriteRegStr HKLM "${UNKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKLM "${UNKEY}" "DisplayIcon" "$INSTDIR\resources\app\icon.ico"
   WriteRegStr HKLM "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
@@ -179,7 +180,8 @@ Section "algae (required)" SecApp
 SectionEnd
 
 Section "Desktop shortcut" SecDesk
-  CreateShortcut "$DESKTOP\algae.lnk" "$INSTDIR\algae.exe" "" "$INSTDIR\resources\app\icon.ico"
+  Delete "$DESKTOP\Algae.lnk" ; an older shortcut would keep its small "a"
+  CreateShortcut "$DESKTOP\Algae.lnk" "$INSTDIR\algae.exe" "" "$INSTDIR\resources\app\icon.ico"
 SectionEnd
 
 Section "FPS counter permission (adds you to Performance Log Users)" SecFps
@@ -188,8 +190,8 @@ SectionEnd
 
 Section "Uninstall"
   !insertmacro StopApp
-  Delete "$SMPROGRAMS\algae.lnk"
-  Delete "$DESKTOP\algae.lnk"
+  Delete "$SMPROGRAMS\Algae.lnk"
+  Delete "$DESKTOP\Algae.lnk"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "algae"
   SetRegView 64
   DeleteRegKey HKLM "${UNKEY}"

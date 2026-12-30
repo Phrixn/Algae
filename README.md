@@ -1,8 +1,10 @@
-# algae
+![Algae](docs/media/algae-logo.png)
+
+# Algae
 
 An island, taskbar and live wallpaper for Windows 11, and an island and live wallpaper for Android.
 
-![algae on Windows 11 and Android](docs/media/algae-hero.png)
+![Algae on Windows 11 and Android](docs/media/algae-hero.png)
 
 **[Watch the demo video](docs/media/algae-demo.mp4)** 
 
@@ -10,7 +12,7 @@ The pictures and video show the app's own interface on a simulated desktop and p
 
 ## Windows
 
-![algae on Windows 11](docs/media/algae-windows.gif)
+![Algae on Windows 11](docs/media/algae-windows.gif)
 
 ![Windows screenshots: music, quick controls and themes](docs/media/algae-windows-screens.png)
 
@@ -31,7 +33,7 @@ Setup needs administrator rights and downloads the app runtime (about 160 MB) on
 
 ## What it changes on your PC
 
-- Can hide the Windows taskbar while its own is on. `algae` restores it when you quit; so does uninstalling.
+- Can hide the Windows taskbar while its own is on. Algae restores it when you quit; so does uninstalling.
 - With frosted glass on, makes other apps' windows see-through and switches on Windows Transparency effects.
 - The optional FPS counter adds your account to the Performance Log Users group.
 - Asks GitHub for new versions a few times a day (can be turned off in Settings, About).
@@ -40,7 +42,7 @@ Uninstall it from Windows Settings, Apps.
 
 ## Android
 
-<p align="center"><img src="docs/media/algae-android.gif" width="300" alt="algae on Android"></p>
+<p align="center"><img src="docs/media/algae-android.gif" width="300" alt="Algae on Android"></p>
 
 ![Android screenshots: music, quick controls, candy glass, recording and settings](docs/media/algae-android-screens.png)
 
@@ -49,13 +51,13 @@ quick controls, screen recording, an app launcher, a timer and copied text, with
 picture as a live wallpaper. There is no taskbar.
 
 1. Open **Releases** and download `algae.apk` on your phone, then open it. Android asks you to allow installing from your browser.
-2. Open algae and go through **Set up**. The island needs **algae island** turned on under Accessibility.
-3. If a switch is greyed out, open App info for algae, tap the menu at the top and choose **Allow restricted settings**.
+2. Open Algae and go through **Set up**. The island needs **Algae island** turned on under Accessibility.
+3. If a switch is greyed out, open App info for Algae, tap the menu at the top and choose **Allow restricted settings**.
 
 Accessibility is used to draw the island above the status bar and to show the volume keys in it.
 With a glass theme it also takes a picture
 of the area behind the island as it opens, only to blur it; the picture stays in memory and is never saved or sent.
-algae goes online only to check GitHub for new versions and download them.
+Algae goes online only to check GitHub for new versions and download them.
 
 ## Releasing a new version
 

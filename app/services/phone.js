@@ -25,10 +25,10 @@ function freeName(dir, name) {
 }
 
 const page = (files) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>algae</title><style>body{font:16px system-ui;background:#0b0c10;color:#eee;max-width:32rem;margin:auto;padding:1rem}
+<title>Algae</title><style>body{font:16px system-ui;background:#0b0c10;color:#eee;max-width:32rem;margin:auto;padding:1rem}
 a,button,label,textarea{display:block;width:100%;box-sizing:border-box;margin:.4rem 0;padding:.8rem;border-radius:12px;border:0;background:#1b1e27;color:#eee;text-decoration:none;font:inherit}
 .row{display:flex;gap:.4rem}small{color:#999}</style>
-<h2>algae</h2><div class="row"><button data-c="prev">⏮</button><button data-c="playpause">⏯</button><button data-c="next">⏭</button></div>
+<h2>Algae</h2><div class="row"><button data-c="prev">⏮</button><button data-c="playpause">⏯</button><button data-c="next">⏭</button></div>
 <div class="row"><button data-c="voldown">Volume −</button><button data-c="mute">Mute</button><button data-c="volup">Volume +</button></div>
 <h3>From your PC</h3>${files.length ? files.map((f, i) => `<a href="f/${i}" download>${esc(f.name)}</a>`).join('') : '<small>Drop files on the shelf, then reload.</small>'}
 <h3>To your PC</h3><label>Choose files<input type="file" multiple hidden></label><small id="s"></small>

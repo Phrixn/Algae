@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="app_name">algae</string>
-  <string name="island_label">algae island</string>
-  <string name="island_why">Draws the island at the very top of the screen, and handles the volume keys while media plays so only the island shows the level. With a glass theme it takes a picture of the area behind the island as it opens, only to blur it; the picture is never saved or sent. algae does not read text or passwords from your screen.</string>
+  <string name="app_name">Algae</string>
+  <string name="island_label">Algae island</string>
+  <string name="island_why">Draws the island at the very top of the screen, and handles the volume keys while media plays so only the island shows the level. With a glass theme it takes a picture of the area behind the island as it opens, only to blur it; the picture is never saved or sent. Algae does not read text or passwords from your screen.</string>
 </resources>

@@ -143,7 +143,7 @@ const empty = (text) => h('div', { class: 'dim', style: 'text-align:center;paddi
 const views = {
   music() {
     const m = S.media;
-    if (!m) return [empty('Nothing is playing. Allow notification access in the algae app to see music here.')];
+    if (!m) return [empty('Nothing is playing. Allow notification access in the Algae app to see music here.')];
     return [
       h('div', { class: 'row' }, artwork('cover'), h('div', { class: 'grow' }, h('div', { class: 'clip' }, h('b', {}, m.title)), h('div', { class: 'clip dim' }, m.artist))),
       waveBar(m),

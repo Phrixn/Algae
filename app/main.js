@@ -25,6 +25,8 @@ const DEFAULTS = {
 
 const updates = require('./services/update');
 const pkg = require('./package.json');
+// Windows picks the right size from the .ico: the name when large, the three strands alone when small
+const ICON = path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png');
 const REPO = pkg.algaeRepo || ''; // "owner/name", written in by the release build
 
 const state = {
@@ -73,8 +75,8 @@ function announce() {
   const found = state.update;
   if (!found || announced === found.version || state.foreground?.full) return;
   announced = found.version;
-  toast(`algae ${found.version} is out`, '', 'update');
-  tray?.displayBalloon?.({ title: `algae ${found.version} is out`, content: 'Click to update now.' });
+  toast(`Algae ${found.version} is out`, '', 'update');
+  tray?.displayBalloon?.({ title: `Algae ${found.version} is out`, content: 'Click to update now.' });
 }
 async function installUpdate() {
   const found = state.update;
@@ -349,7 +351,7 @@ function update(patch) {
   save('settings.json', next);
   if ('theme' in patch) applyProtection();
   if ('reserveTop' in patch) applyBand();
-  if ('dock' in patch || 'hideTaskbar' in patch) { log(`taskbar: algae ${next.dock ? 'on' : 'off'}, hide Windows ${next.hideTaskbar ? 'on' : 'off'}`); applyDock(); }
+  if ('dock' in patch || 'hideTaskbar' in patch) { log(`taskbar: Algae ${next.dock ? 'on' : 'off'}, hide Windows ${next.hideTaskbar ? 'on' : 'off'}`); applyDock(); }
   if ('gameStrip' in patch) applyStrip();
   if ('dock' in patch || 'gameStrip' in patch) { watchHelper(); refreshVisibility(); }
   if (['volumeInIsland', 'theme', 'glassApps', 'glassAmount', 'glassSkip', 'glassStyle'].some((k) => k in patch)) watchHelper();
@@ -383,7 +385,7 @@ function applyTwitch() {
 
 function openSettings(section = 'general') {
   if (settingsWin) { settingsWin.show(); settingsWin.focus(); settingsWin.webContents.send('section', section); return; }
-  settingsWin = make('settings', { icon: path.join(__dirname, 'icon.png'), width: 880, height: 640, frame: true, transparent: false, skipTaskbar: false, resizable: true, minimizable: true, hasShadow: true, backgroundColor: '#0d0f14', autoHideMenuBar: true, title: 'algae settings' });
+  settingsWin = make('settings', { icon: ICON, width: 880, height: 640, frame: true, transparent: false, skipTaskbar: false, resizable: true, minimizable: true, hasShadow: true, backgroundColor: '#0d0f14', autoHideMenuBar: true, title: 'algae settings' });
   settingsWin.setMenu(null);
   settingsWin.once('ready-to-show', () => { settingsWin.show(); settingsWin.webContents.send('section', section); });
   settingsWin.on('closed', () => { settingsWin = null; });
@@ -567,7 +569,7 @@ const actions = {
 // A wallpaper window sits behind the desktop, which Chromium would otherwise treat as hidden and stop drawing.
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
-app.setAppUserModelId('algae');
+app.setAppUserModelId('Algae');
 protocol.registerSchemesAsPrivileged([{ scheme: 'wall', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true } }]);
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -650,7 +652,7 @@ else {
       }
       if (type === 'foreground') meter.watch(state.settings.fps && state.settings.gameStrip && data.full ? data.pid : 0);
       // our own overlay windows don't belong in the taskbar's app list
-      if (type === 'windows') data = data.filter((w) => path.basename(w.exe) !== path.basename(process.execPath) || w.title === 'algae settings');
+      if (type === 'windows') data = data.filter((w) => path.basename(w.exe) !== path.basename(process.execPath) || w.title === 'Algae settings');
       if (type === 'windows') rememberOrder(data.map((w) => w.exe));
       if (JSON.stringify(state[type]) === JSON.stringify(data)) return;
       set(type, data);
@@ -683,14 +685,14 @@ else {
     if (app.isPackaged && state.settings.firstRun) app.setLoginItemSettings({ openAtLogin: true });
     if (state.settings.firstRun) { update({ firstRun: false }); openSettings('general'); }
 
-    tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 }));
-    tray.setToolTip('algae');
+    tray = new Tray(process.platform === 'win32' ? ICON : nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
+    tray.setToolTip('Algae');
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'Settings', click: () => openSettings() },
       { label: 'Check for updates', click: () => { openSettings('about'); checkUpdate(true); } },
       { label: 'Restore Windows taskbar', click: () => update({ dock: false, hideTaskbar: false }) },
       { type: 'separator' },
-      { label: 'Quit algae', click: () => app.quit() },
+      { label: 'Quit Algae', click: () => app.quit() },
     ]));
     tray.on('click', () => openSettings());
     tray.on('balloon-click', () => installUpdate());

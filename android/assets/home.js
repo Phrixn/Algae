@@ -1,4 +1,4 @@
-/* The app screen: what algae needs permission for, and how it looks. */
+/* The app screen: what Algae needs permission for, and how it looks. */
 const home = document.getElementById('home');
 const update = (patch) => act('update', patch);
 const opt = (title, hint, control) => h('div', { class: 'opt' }, h('div', {}, title, hint && h('small', {}, hint)), control);
@@ -9,7 +9,7 @@ const range = (key, title, min, max) => opt(title, null, h('input', { type: 'ran
 const chips = (key, options) => h('div', { class: 'chips' }, options.map(([id, label]) => h('button', { class: S.settings[key] === id ? 'on' : '', onclick: () => update({ [key]: id }) }, label)));
 
 const PERMISSIONS = [
-  ['island', 'The island', 'Turn on “algae island” under Accessibility (look in Downloaded apps). This lets it sit above the status bar.'],
+  ['island', 'The island', 'Turn on “Algae island” under Accessibility (look in Downloaded apps). This lets it sit above the status bar.'],
   ['notes', 'Notifications and music', 'Shows notifications and controls what is playing.'],
   ['brightness', 'Brightness slider', 'Lets the island change screen brightness.'],
   ['notify', 'Update notices', 'Tells you when a new version is out.'],
@@ -21,7 +21,7 @@ function draw() {
   if (!S.settings) return;
   const perms = S.perms || {}, y = window.scrollY;
   paint(home,
-    h('h1', {}, 'algae'),
+    h('h1', {}, 'Algae'),
     h('h2', {}, 'Set up'),
     ...PERMISSIONS.map(([id, title, hint]) => opt(title, hint, h('button', { class: perms[id] ? '' : 'on', onclick: () => act('grant', id) }, perms[id] ? 'Allowed' : 'Allow'))),
     opt('A switch is greyed out?', 'Android blocks it for apps installed from a file. Open App info, tap ⋮ at the top, then “Allow restricted settings”.', h('button', { onclick: () => act('grant', 'restricted') }, 'App info')),
@@ -44,7 +44,7 @@ function draw() {
     opt('Record with microphone', 'Start and stop from the island’s quick controls. Videos are saved in Movies/algae.',
       flip('Record with microphone', Boolean(S.settings.recordMic), (v) => { update({ recordMic: v }); if (v) act('grant', 'mic'); })),
     h('h2', {}, 'Updates'),
-    opt(S.update ? `algae ${S.update.version} is available` : `algae ${S.version}`, S.updateStatus || (S.update ? `You have ${S.version}.` : 'New versions come from GitHub.'),
+    opt(S.update ? `Algae ${S.update.version} is available` : `Algae ${S.version}`, S.updateStatus || (S.update ? `You have ${S.version}.` : 'New versions come from GitHub.'),
       h('button', { class: S.update ? 'on' : '', onclick: () => act(S.update ? 'installUpdate' : 'checkUpdate') }, S.update ? 'Update now' : 'Check')),
     toggle('checkUpdates', 'Tell me about new versions'),
   );

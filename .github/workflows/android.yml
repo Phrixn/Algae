@@ -34,5 +34,5 @@ jobs:
             echo "::error::Add the ONTOS_KEYSTORE and ONTOS_KEYSTORE_PASSWORD secrets, then run this again."
             exit 1
           fi
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "algae ${TAG#v}" --generate-notes || true
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Algae ${TAG#v}" --generate-notes || true
           gh release upload "$TAG" dist/algae.apk --clobber

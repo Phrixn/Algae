@@ -95,7 +95,7 @@ function draw() {
     })()] : []),
     ['clock', { tip: 'Calendar and notifications', click: keys('win+n'), look: time + date, body: () => [h('span', { class: 'time' }, h('span', {}, time), h('span', {}, date))] }],
     ['bell', { tip: 'Notifications', click: keys('win+n'), look: 'bell' + count, body: () => [icon('bell'), ...(count ? [h('small', {}, count)] : [])] }],
-    ['gear', plain('algae settings', () => act('settings', 'taskbar'), 'gear')]);
+    ['gear', plain('Algae settings', () => act('settings', 'taskbar'), 'gear')]);
 
   const wanted = list.map(([key, spec]) => item(key, spec));
   for (const [key, el] of nodes) if (!wanted.includes(el)) { el.remove(); nodes.delete(key); }

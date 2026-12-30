@@ -270,7 +270,7 @@ static class Program {
     if (glassOn) N.EnumWindows((h, l) => {
       string title; if (!AppWindow(h, out title)) return true;
       uint pid; var name = Path.GetFileName(ExeOf(h, out pid)).ToLowerInvariant();
-      if (name == "" || (name.StartsWith("algae") && title != "algae settings") || Array.IndexOf(glassSkip, name) >= 0 || Fullscreen(h)) return true;
+      if (name == "" || (name.StartsWith("algae") && title != "Algae settings") || Array.IndexOf(glassSkip, name) >= 0 || Fullscreen(h)) return true;
       int ex = N.GetWindowLong(h, -20), had; bool ours = glazed.TryGetValue(h, out had), layered = (ex & 0x80000) != 0;
       if (!ours && layered) return true; // the app manages its own transparency: leave it alone
       keep[h] = true;
