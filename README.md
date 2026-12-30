@@ -8,13 +8,15 @@ An island, taskbar and live wallpaper for Windows 11, and an island and live wal
 
 **[Watch the demo video](docs/media/algae-demo.mp4)** 
 
-The pictures and video show the app's own interface on a simulated desktop and phone, with made-up songs and apps.
+The pictures and video show the app's own interface in the Glass theme on a simulated desktop and phone, with made-up songs and apps.
 
 ## Windows
 
-![Algae on Windows 11](docs/media/algae-windows.gif)
+![The island opening in glass on Windows 11](docs/media/algae-windows.webp)
 
-![Windows screenshots: music, quick controls and themes](docs/media/algae-windows-screens.png)
+![The taskbar and frosted glass on other apps](docs/media/algae-taskbar.webp)
+
+![Windows screenshots: music, quick controls, frosted glass and the taskbar](docs/media/algae-windows-screens.png)
 
 - Island at the top of the screen: media, notifications, file shelf, clipboard, quick controls, phone link and more
 - Volume and brightness shown in the island
@@ -42,9 +44,9 @@ Uninstall it from Windows Settings, Apps.
 
 ## Android
 
-<p align="center"><img src="docs/media/algae-android.gif" width="300" alt="Algae on Android"></p>
+<p align="center"><img src="docs/media/algae-android.webp" width="300" alt="The island opening in glass on Android"></p>
 
-![Android screenshots: music, quick controls, candy glass, recording and settings](docs/media/algae-android-screens.png)
+![Android screenshots: the pill, music and quick controls in glass](docs/media/algae-android-screens.png)
 
 Android 8 or newer. The island has music controls, notifications and reminders, volume and brightness,
 quick controls, screen recording, an app launcher, a timer and copied text, with themes and your own video or
